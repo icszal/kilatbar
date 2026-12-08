@@ -3,14 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>KilatBar - Sistem Order Minuman Dua Arah (Kasir & Barista)</title>
-    <!-- Tailwind CSS -->
+    <title>KilatBar - Order Minuman Cepat (Kasir ⇄ Barista)</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -21,18 +16,17 @@
                         mono: ['JetBrains Mono', 'monospace'],
                     },
                     animation: {
-                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                        'pop': 'pop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                        'slide-up': 'slideUp 0.25s ease-out',
+                        'pop': 'pop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'slide-up': 'slideUp 0.2s ease-out',
                     },
                     keyframes: {
                         pop: {
-                            '0%': { transform: 'scale(0.92)' },
+                            '0%': { transform: 'scale(0.95)' },
                             '50%': { transform: 'scale(1.03)' },
                             '100%': { transform: 'scale(1)' },
                         },
                         slideUp: {
-                            '0%': { transform: 'translateY(12px)', opacity: '0' },
+                            '0%': { transform: 'translateY(10px)', opacity: '0' },
                             '100%': { transform: 'translateY(0)', opacity: '1' },
                         }
                     }
@@ -40,1866 +34,1236 @@
             }
         }
     </script>
-
     <style>
         * {
             -webkit-tap-highlight-color: transparent;
             user-select: none;
         }
-        input, textarea, select {
+        input, select, textarea {
             user-select: text;
         }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-        .btn-tactile:active {
-            transform: scale(0.96);
-        }
-        .glass-header {
-            background: rgba(15, 23, 42, 0.94);
-            backdrop-filter: blur(12px);
-        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #273244; border-radius: 9999px; }
+        .btn-tap:active { transform: scale(0.96); }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans h-screen flex flex-col overflow-hidden">
 
-    <!-- ==================== HEADER NAVIGASI ==================== -->
-    <header class="glass-header border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
-        <!-- Brand & Status Koneksi -->
-        <div class="flex items-center gap-2.5">
-            <div class="bg-gradient-to-br from-amber-500 to-orange-600 p-2 rounded-xl shadow-lg shadow-orange-500/20 flex items-center justify-center">
-                <i data-lucide="zap" class="w-5 h-5 text-white fill-white"></i>
+    <!-- ==================== 1. ULTRA-SLIM TOP HEADER ==================== -->
+    <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Left: Brand + Live Dot + Room Code Badge -->
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="flex items-center gap-1.5">
+                <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm shadow">⚡</span>
+                <span class="font-black text-base sm:text-lg tracking-tight text-white">Kilat<span class="text-amber-400">Bar</span></span>
             </div>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="font-black text-lg tracking-tight text-white leading-none">Kilat<span class="text-amber-400">Bar</span></h1>
-                    <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                        <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                        <span id="conn-text">Menghubungkan...</span>
-                    </span>
-                </div>
-                <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Sync 2-Arah: Kasir ⇄ Barista Tanpa Printer</p>
-            </div>
+            <button onclick="toggleSettingsDrawer()" title="Kode Ruangan & Pengaturan" class="btn-tap flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-mono font-bold text-slate-300">
+                <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="header-room-code">BAR-01</span>
+            </button>
         </div>
 
-        <!-- 3 Mode Navigasi Utama -->
-        <nav class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
-            <button onclick="setMode('split')" id="tab-split" class="mode-btn hidden lg:flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all">
-                <i data-lucide="columns-2" class="w-4 h-4"></i>
-                <span>Split Screen (Kasir & Bar)</span>
-            </button>
-            <button onclick="setMode('kasir')" id="tab-kasir" class="mode-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all relative">
-                <i data-lucide="calculator" class="w-4 h-4"></i>
-                <span>Mode Kasir</span>
-                <span id="kasir-unbilled-badge" class="hidden ml-1 px-1.5 py-0.2 bg-orange-500 text-slate-950 text-[10px] font-black rounded-full">0</span>
-            </button>
-            <button onclick="setMode('barista')" id="tab-barista" class="mode-btn flex-1 lg:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all relative">
-                <i data-lucide="cup-soda" class="w-4 h-4"></i>
-                <span>Mode Barista</span>
-                <span id="pending-badge-nav" class="hidden ml-1 px-1.5 py-0.2 bg-rose-600 text-white text-[10px] font-black rounded-full">0</span>
-            </button>
-        </nav>
+        <!-- Center/Right: Segmented Mode Switcher + Settings Toggle -->
+        <div class="flex items-center gap-1.5">
+            <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800">
+                <button onclick="setMode('kasir')" id="mode-btn-kasir" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-extrabold transition">Kasir</button>
+                <button onclick="setMode('barista')" id="mode-btn-barista" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-extrabold transition relative">
+                    Barista
+                    <span id="nav-bar-badge" class="hidden ml-1 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full">0</span>
+                </button>
+                <button onclick="setMode('split')" id="mode-btn-split" class="mode-tab hidden lg:inline-flex px-3 py-1.5 rounded-lg text-xs font-extrabold transition">Split</button>
+            </div>
 
-        <!-- Aksi Cepat: Audio, Kode Ruangan, Riwayat, Kelola Menu -->
-        <div class="flex items-center gap-1.5 order-2 lg:order-3">
-            <!-- Tombol Audio -->
-            <button onclick="toggleMute()" id="btn-sound" title="Suara Notifikasi Order Masuk" class="btn-tactile flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-bold transition">
-                <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4 text-emerald-400"></i>
-                <span class="hidden xl:inline" id="sound-label">Suara Aktif</span>
-            </button>
-
-            <!-- Kode Ruangan -->
-            <button onclick="openRoomModal()" title="Ganti Kode Ruangan Sinkronisasi" class="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 border border-indigo-500/40 text-indigo-300 text-xs font-extrabold transition">
-                <i data-lucide="radio" class="w-3.5 h-3.5 text-indigo-400"></i>
-                <span id="display-room-code">BAR-01</span>
-            </button>
-
-            <!-- Riwayat Selesai Hari Ini -->
-            <button onclick="toggleHistoryDrawer()" title="Riwayat Pesanan Selesai" class="btn-tactile flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold transition">
-                <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i>
-                <span class="hidden md:inline">Riwayat</span>
-                <span id="header-done-count" class="px-1.5 py-0.2 bg-slate-800 text-emerald-400 rounded-md text-[11px] font-mono font-bold">0</span>
-            </button>
-
-            <!-- Kelola Menu -->
-            <button onclick="openMenuModal()" class="btn-tactile flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold transition">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
-                <span class="hidden md:inline">Kelola Menu</span>
+            <button onclick="toggleSettingsDrawer()" id="btn-settings-toggle" aria-label="Pengaturan" class="btn-tap p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
             </button>
         </div>
     </header>
 
-    <!-- ==================== KONTEN UTAMA (DYNAMIC WORKSPACE) ==================== -->
-    <main id="workspace" class="flex-1 flex overflow-hidden relative">
-        
-        <!-- ==================== PANEL KASIR (QUICK POS + TAGIHAN MASUK DARI BAR) ==================== -->
-        <section id="panel-kasir" class="flex-1 flex flex-col xl:flex-row h-full overflow-hidden bg-slate-950">
+    <!-- ==================== COLLAPSIBLE SETTINGS DRAWER (HIDDEN BY DEFAULT) ==================== -->
+    <div id="settings-drawer" class="hidden fixed inset-0 z-50">
+        <div onclick="toggleSettingsDrawer()" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+        <div class="relative ml-auto w-full max-w-md h-full bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl animate-slide-up">
+            <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="font-black text-base text-white">Pengaturan & Kelola Menu</h2>
+                <button onclick="toggleSettingsDrawer()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold hover:text-white">Tutup ✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                <!-- Kode Ruangan -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <label class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Kode Ruangan (Sinkronisasi Perangkat)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="settings-room-input" maxlength="16" class="flex-1 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 font-mono font-black text-base text-amber-400 uppercase outline-none">
+                        <button onclick="applyRoomCode()" class="btn-tap px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">Simpan</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Gunakan kode yang sama di perangkat Kasir & Barista.</p>
+                </div>
+
+                <!-- Suara & Tes Bel -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-sm text-white">Suara Notifikasi</div>
+                        <div class="text-[11px] text-slate-400" id="settings-sound-status">Aktif (Bel otomatis berbunyi)</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="playKasirToBarChime()" class="btn-tap px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Tes Bel</button>
+                        <button onclick="toggleSound()" id="settings-sound-btn" class="btn-tap px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">ON</button>
+                    </div>
+                </div>
+
+                <!-- Kelola Menu -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Kelola Daftar Minuman</span>
+                        <button onclick="resetDefaultMenu()" class="text-[11px] text-amber-400 hover:underline font-bold">Reset Bawaan</button>
+                    </div>
+
+                    <form onsubmit="saveMenuForm(event)" class="space-y-2">
+                        <input type="hidden" id="menu-edit-id">
+                        <div class="grid grid-cols-12 gap-2">
+                            <input type="text" id="menu-name-input" required placeholder="Nama minuman..." class="col-span-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
+                            <input type="number" id="menu-price-input" required min="0" step="500" placeholder="Harga (Rp)" class="col-span-5 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white outline-none">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" id="menu-form-submit" class="btn-tap flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">+ Tambah Minuman</button>
+                            <button type="button" id="menu-form-cancel" onclick="cancelEditMenu()" class="hidden px-3 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Batal</button>
+                        </div>
+                    </form>
+
+                    <div id="settings-menu-list" class="max-h-56 overflow-y-auto space-y-1.5 pt-1">
+                        <!-- List menu -->
+                    </div>
+                </div>
+
+                <!-- Bersihkan Riwayat -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-extrabold text-sm text-white">Riwayat Selesai (<span id="settings-history-count">0</span>)</div>
+                        <div class="text-[11px] text-slate-400">Hapus pesanan selesai agar memori ringan</div>
+                    </div>
+                    <button onclick="clearCompletedHistory()" class="btn-tap px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-extrabold">Bersihkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- ==================== 2. PANEL KASIR (QUICK-TAP POS) ==================== -->
+        <section id="panel-kasir" class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
             
-            <!-- KIRI: Tagihan Masuk Dari Bar + Grid Menu Minuman 1-Tap & Quick Modifiers -->
-            <div class="flex-1 flex flex-col h-full overflow-hidden p-3 gap-2.5">
-                
-                <!-- BAGIAN KHUSUS MENCOLOK: TAGIHAN MASUK DARI BAR (ORDER LANGSUNG) -->
-                <div id="kasir-bar-bills-section" class="hidden shrink-0 rounded-2xl bg-gradient-to-r from-orange-950/90 via-amber-950/80 to-orange-950/90 border-2 border-orange-500/80 p-2.5 shadow-lg shadow-orange-500/10 animate-slide-up">
-                    <div class="flex items-center justify-between gap-2 mb-2 px-1">
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-2.5 w-2.5 relative">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500"></span>
-                            </span>
-                            <h2 class="font-black text-xs sm:text-sm text-orange-200 uppercase tracking-wider">
-                                TAGIHAN MASUK DARI BAR (Order Langsung)
-                            </h2>
-                        </div>
-                        <span id="bar-bills-counter" class="px-2 py-0.5 rounded-full bg-orange-500 text-slate-950 font-black text-xs">
-                            0 Belum Lunas
-                        </span>
-                    </div>
-                    <!-- Horizontal Scroll / Grid Kartu Tagihan dari Bar -->
-                    <div id="kasir-bar-bills-list" class="flex gap-2.5 overflow-x-auto pb-1">
-                        <!-- Diisi otomatis oleh JS -->
-                    </div>
+            <!-- Collapsible "Tagihan dari Bar" Alert Banner (Hidden when 0 bills) -->
+            <div id="kasir-bar-alert" class="hidden shrink-0 mx-3 mt-2.5 rounded-2xl bg-orange-950/90 border border-orange-500/70 shadow-lg overflow-hidden">
+                <!-- Header Strip (Always visible when unbilled orders > 0) -->
+                <div class="px-3.5 py-2 flex items-center justify-between gap-2 bg-orange-900/50">
+                    <button onclick="togglePanelMinimize('kasirBarAlert')" class="flex items-center gap-2 text-left flex-1 min-w-0">
+                        <span class="text-sm">🔔</span>
+                        <span id="kasir-bar-alert-title" class="font-black text-xs sm:text-sm text-orange-100 truncate">0 Tagihan dari Bar</span>
+                    </button>
+                    <button onclick="togglePanelMinimize('kasirBarAlert')" id="btn-min-kasirBarAlert" class="btn-tap w-7 h-7 rounded-lg bg-orange-500 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">
+                        −
+                    </button>
                 </div>
-
-                <!-- Bar Filter Kategori + Quick Modifiers -->
-                <div class="flex flex-col gap-2 shrink-0">
-                    <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                        <!-- Diisi oleh JS -->
-                    </div>
-
-                    <!-- Quick Modifiers Bar -->
-                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-400 pl-1">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
-                            <span>Catatan Cepat <span id="active-mod-target" class="text-amber-300 underline decoration-dotted">(Pilih Item)</span>:</span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <button onclick="applyQuickModifier('Less Ice')" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-extrabold text-xs transition">
-                                🧊 Less Ice
-                            </button>
-                            <button onclick="applyQuickModifier('Normal Ice')" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-extrabold text-xs transition">
-                                ❄️ Normal Ice
-                            </button>
-                            <button onclick="applyQuickModifier('Less Sugar')" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-extrabold text-xs transition">
-                                Less Sugar
-                            </button>
-                            <button onclick="applyQuickModifier('Panas')" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 font-extrabold text-xs transition">
-                                🔥 Panas
-                            </button>
-                            <button onclick="applyQuickModifier('Tawar')" class="btn-tactile px-2.5 py-1.5 rounded-xl bg-red-600/25 hover:bg-red-600/35 border border-red-500/50 text-red-200 font-extrabold text-xs transition">
-                                Tawar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Grid Tombol Minuman Besar -->
-                <div id="menu-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start pr-1">
-                    <!-- Kartu minuman 1-tap dirender di sini -->
+                <!-- Expandable Cards List -->
+                <div id="kasir-bar-alert-body" class="p-2.5 flex gap-2.5 overflow-x-auto">
+                    <!-- Rendered via JS -->
                 </div>
             </div>
 
-            <!-- KANAN (Atau Bawah di Mobile): Keranjang Kasir & Tombol KIRIM KE BAR -->
-            <div class="w-full xl:w-[340px] bg-slate-900 border-t xl:border-t-0 xl:border-l border-slate-800 flex flex-col shrink-0 h-[44vh] xl:h-full">
+            <!-- Minimal Drink Grid (Tap card = +1, minus badge top-left when > 0) -->
+            <div id="kasir-drink-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 content-start">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Collapsible Bottom Checkout Bar (Minimized when cart is empty) -->
+            <div id="kasir-checkout-bar" class="hidden shrink-0 bg-slate-900 border-t border-slate-800 px-3 py-2.5 shadow-2xl space-y-2 z-20">
                 
-                <!-- Nomor Antrean Otomatis + Meja / Nama Pelanggan -->
-                <div class="p-3 border-b border-slate-800 bg-slate-900/95 space-y-2 shrink-0">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800">
-                            <span class="text-[11px] font-bold text-slate-400">No:</span>
-                            <span id="queue-number-display" class="font-mono font-black text-lg text-amber-400">#01</span>
-                            <button onclick="resetQueueNumber()" title="Reset Nomor Antrean ke #01" class="p-1 text-slate-500 hover:text-rose-400 transition">
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-
-                        <div class="flex-1">
-                            <input type="text" id="customer-note-input" placeholder="Meja / Nama / Ciri..." class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none transition">
-                        </div>
+                <!-- Collapsible Notes Panel (Hidden unless "+ Catatan" toggled) -->
+                <div id="kasir-notes-panel" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-2 animate-slide-up">
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="toggleQuickNoteChip('Less Ice')" class="note-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300">Less Ice</button>
+                        <button type="button" onclick="toggleQuickNoteChip('Less Sugar')" class="note-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">Less Sugar</button>
+                        <button type="button" onclick="toggleQuickNoteChip('Panas')" class="note-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-orange-300">Panas</button>
+                        <button type="button" onclick="toggleQuickNoteChip('Tawar')" class="note-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">Tawar</button>
+                        <button type="button" onclick="setTablePrefix()" class="btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-emerald-300">Meja...</button>
                     </div>
-
-                    <!-- Tombol Cepat Meja 1-10 + Takeaway -->
-                    <div class="flex items-center gap-1 overflow-x-auto pb-1">
-                        <button onclick="setQuickTable('Takeaway')" class="shrink-0 px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[11px] font-extrabold hover:bg-purple-500/30 transition">🛍️ Takeaway</button>
-                        <button onclick="setQuickTable('Meja 1')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M1</button>
-                        <button onclick="setQuickTable('Meja 2')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M2</button>
-                        <button onclick="setQuickTable('Meja 3')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M3</button>
-                        <button onclick="setQuickTable('Meja 4')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M4</button>
-                        <button onclick="setQuickTable('Meja 5')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M5</button>
-                        <button onclick="setQuickTable('Meja 6')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M6</button>
-                        <button onclick="setQuickTable('Meja 7')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M7</button>
-                        <button onclick="setQuickTable('Meja 8')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M8</button>
-                        <button onclick="setQuickTable('Meja 9')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M9</button>
-                        <button onclick="setQuickTable('Meja 10')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-amber-400 transition">M10</button>
-                    </div>
+                    <input type="text" id="kasir-note-input" placeholder="No. Meja / Nama / Catatan singkat..." class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold text-white placeholder-slate-500 outline-none">
                 </div>
 
-                <!-- Daftar Item di Keranjang -->
-                <div class="flex-1 overflow-y-auto p-3 space-y-2" id="cart-items-container">
-                    <!-- Item keranjang dirender oleh JS -->
-                </div>
-
-                <!-- Footer Keranjang: Total Gelas + Tombol Raksasa KIRIM KE BAR -->
-                <div class="p-3 border-t border-slate-800 bg-slate-950 shrink-0 space-y-2">
-                    <div class="flex items-center justify-between text-xs px-1">
-                        <span class="text-slate-400 font-semibold">Total: <strong id="cart-total-cups" class="text-white text-sm">0 Gelas</strong></span>
-                        <button onclick="clearCart()" class="text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Kosongkan
+                <!-- Summary & Primary Action Row -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div>
+                            <div class="text-xs font-bold text-slate-400"><span id="kasir-cart-count" class="text-white font-black">0</span> Gelas</div>
+                            <div id="kasir-cart-total" class="font-mono font-black text-sm sm:text-base text-amber-400">Rp 0</div>
+                        </div>
+                        <button type="button" onclick="toggleKasirNotes()" id="btn-toggle-kasir-notes" class="btn-tap px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-200 transition">
+                            + Catatan
+                        </button>
+                        <button type="button" onclick="clearKasirCart()" title="Kosongkan" class="btn-tap px-2 py-1.5 rounded-xl bg-slate-800/70 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-bold">
+                            Reset
                         </button>
                     </div>
-                    
-                    <button id="btn-send-to-bar" onclick="submitOrderToBar()" disabled class="btn-tactile w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-500/20 disabled:shadow-none flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed">
-                        <i data-lucide="send" class="w-5 h-5 stroke-[2.5]"></i>
-                        <span>KIRIM KE BAR</span>
+
+                    <button type="button" onclick="submitKasirOrder()" class="btn-tap px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-lg shadow-emerald-500/20 shrink-0">
+                        KIRIM KE BAR ⚡
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== PANEL BARISTA (BAR DISPLAY SYSTEM / KDS + ORDER LANGSUNG) ==================== -->
-        <section id="panel-barista" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
+        <!-- ==================== 3. PANEL BARISTA (MINIMAL KDS) ==================== -->
+        <section id="panel-barista" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-slate-950 relative">
             
-            <!-- TOP BAR BARISTA: TOMBOL "+ ORDER LANGSUNG (KIRIM KE KASIR)" & RINGKASAN RACIK (BATCH COUNTER) -->
-            <div class="bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border-b border-indigo-500/30 p-3 shrink-0 space-y-2.5">
-                
-                <!-- Baris 1: Tombol Utama Order Langsung Bar + Info Tiket Aktif -->
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button onclick="openDirectBarOrderModal()" class="btn-tactile flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition">
-                        <i data-lucide="plus-circle" class="w-5 h-5 stroke-[2.5]"></i>
-                        <span>+ Order Langsung (Kirim ke Kasir)</span>
+            <!-- Collapsible "Ringkasan Racik (Batch Counter)" Bar (Auto-hidden when 0 active orders) -->
+            <div id="barista-batch-bar" class="hidden shrink-0 mx-3 mt-2.5 rounded-2xl bg-slate-900 border border-indigo-500/40 overflow-hidden">
+                <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+                    <button onclick="togglePanelMinimize('batchCounter')" id="batch-summary-header" class="flex items-center gap-2 text-left flex-1 min-w-0">
+                        <span class="text-xs font-black uppercase tracking-wider text-indigo-300">Ringkasan Racik</span>
+                        <span id="batch-collapsed-text" class="hidden text-xs font-bold text-slate-300 truncate">: 0 Gelas Aktif</span>
                     </button>
-
-                    <div class="flex items-center gap-2">
-                        <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-300">
-                            Antrean Bar: <span id="kds-active-count" class="text-amber-400 font-black text-sm">0</span> Tiket
-                        </div>
-                    </div>
+                    <button onclick="togglePanelMinimize('batchCounter')" id="btn-min-batchCounter" class="btn-tap w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-sm flex items-center justify-center shrink-0">
+                        −
+                    </button>
                 </div>
-
-                <!-- Baris 2: Ringkasan Racik (Batch Counter) -->
-                <div class="flex items-center gap-2 overflow-x-auto py-0.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-black text-[11px] uppercase tracking-wider shrink-0">
-                        <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
-                        Ringkasan Racik:
-                    </span>
-                    <div id="batch-counter-list" class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs text-slate-400 font-medium">Belum ada antrean minuman aktif</span>
-                    </div>
+                <div id="batch-counter-pills" class="px-3.5 pb-2.5 flex flex-wrap gap-1.5">
+                    <!-- Batch pills rendered via JS -->
                 </div>
             </div>
 
-            <!-- GRID KARTU ANTREAN ORDER (KDS CARDS - FIFO) -->
-            <div id="kds-cards-grid" class="flex-1 overflow-y-auto p-3.5 grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3.5 content-start">
-                <!-- Kartu order masuk dirender oleh JS -->
+            <!-- High-Contrast KDS Order Cards Grid -->
+            <div id="barista-cards-grid" class="flex-1 overflow-y-auto p-3 pb-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 content-start">
+                <!-- Order cards rendered via JS -->
             </div>
 
+            <!-- Compact Floating Bottom Button: "+ Order Langsung → Kasir" -->
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-max max-w-[92vw]">
+                <button onclick="openDirectOrderModal()" class="btn-tap px-5 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow-2xl shadow-amber-500/30 flex items-center gap-2">
+                    <span class="text-base leading-none">+</span>
+                    <span>Order Langsung → Kasir</span>
+                </button>
+            </div>
         </section>
 
     </main>
 
-    <!-- ==================== MODAL BARISTA: + ORDER LANGSUNG (KIRIM KE KASIR) ==================== -->
-    <div id="direct-bar-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4">
-        <div onclick="closeDirectBarOrderModal()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
-        <div class="relative bg-slate-900 border-2 border-orange-500/60 rounded-3xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+    <!-- ==================== MODAL: BARISTA DIRECT ORDER TO KASIR ==================== -->
+    <div id="direct-order-modal" class="hidden fixed inset-0 z-50 items-end sm:items-center justify-center">
+        <div onclick="closeDirectOrderModal()" class="absolute inset-0 bg-black/75 backdrop-blur-xs"></div>
+        <div class="relative w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
             
             <!-- Modal Header -->
-            <div class="px-4 py-3 bg-gradient-to-r from-orange-950/90 to-slate-900 border-b border-orange-500/30 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-orange-500 text-slate-950">
-                        <i data-lucide="cup-soda" class="w-5 h-5 stroke-[2.5]"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-black text-base sm:text-lg text-white leading-tight">Order Langsung di Bar → Kirim ke Kasir</h3>
-                        <p class="text-[11px] text-orange-200/80">Masuk ke antrean racik Barista & layar tagihan Kasir sekaligus</p>
-                    </div>
-                </div>
-                <button onclick="closeDirectBarOrderModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <h3 class="font-black text-base text-white">Order Langsung di Bar</h3>
+                <button onclick="closeDirectOrderModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
             </div>
 
-            <!-- Modal Body: Kiri Grid Menu, Kanan Keranjang & Identitas Pelanggan -->
-            <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
-                
-                <!-- Kiri: Pilihan Minuman & Catatan Cepat -->
-                <div class="flex-1 flex flex-col overflow-hidden p-3 gap-2.5 border-b md:border-b-0 md:border-r border-slate-800">
-                    <!-- Quick Modifiers Barista -->
-                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
-                        <span class="text-[11px] font-bold text-slate-400 pl-1">
-                            Catatan <span id="bar-mod-target" class="text-orange-400 underline">(Pilih Item)</span>:
-                        </span>
-                        <div class="flex flex-wrap gap-1">
-                            <button onclick="applyBarDirectModifier('Less Ice')" class="btn-tactile px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-extrabold text-xs">Less Ice</button>
-                            <button onclick="applyBarDirectModifier('Normal Ice')" class="btn-tactile px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-extrabold text-xs">Normal Ice</button>
-                            <button onclick="applyBarDirectModifier('Less Sugar')" class="btn-tactile px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-extrabold text-xs">Less Sugar</button>
-                            <button onclick="applyBarDirectModifier('Panas')" class="btn-tactile px-2.5 py-1 rounded-lg bg-orange-500/20 border border-orange-500/40 text-orange-300 font-extrabold text-xs">Panas</button>
-                            <button onclick="applyBarDirectModifier('Tawar')" class="btn-tactile px-2.5 py-1 rounded-lg bg-red-600/25 border border-red-500/50 text-red-200 font-extrabold text-xs">Tawar</button>
-                        </div>
-                    </div>
+            <!-- Drink Tap Grid -->
+            <div id="direct-drink-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-2 content-start">
+                <!-- Rendered via JS -->
+            </div>
 
-                    <!-- Grid Minuman 1-Tap -->
-                    <div id="bar-direct-menu-grid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 content-start pr-1">
-                        <!-- Dirender dari menuItems -->
-                    </div>
+            <!-- Quick Notes + Customer Identifier + Submit -->
+            <div class="p-3 bg-slate-950 border-t border-slate-800 space-y-2.5 shrink-0">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="toggleDirectNoteChip('Less Ice')" class="direct-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300">Less Ice</button>
+                    <button type="button" onclick="toggleDirectNoteChip('Less Sugar')" class="direct-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300">Less Sugar</button>
+                    <button type="button" onclick="toggleDirectNoteChip('Panas')" class="direct-chip btn-tap px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-orange-300">Panas</button>
                 </div>
 
-                <!-- Kanan: Identitas Wajib/Cepat + Keranjang + Tombol SIMPAN & KIRIM KE KASIR -->
-                <div class="w-full md:w-[340px] bg-slate-950/60 flex flex-col shrink-0 h-[46vh] md:h-auto">
-                    
-                    <!-- Input Identitas / No. Meja / Ciri Pelanggan -->
-                    <div class="p-3 border-b border-slate-800 space-y-2 shrink-0">
-                        <label class="block text-[11px] font-black text-orange-300 uppercase tracking-wider">
-                            Identitas / No. Meja / Ciri Pelanggan *
-                        </label>
-                        <input type="text" id="bar-customer-id-input" placeholder="Misal: Meja 4, Baju Biru, Pak Budi..." class="w-full bg-slate-950 border-2 border-orange-500/50 focus:border-orange-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-white placeholder-slate-500 outline-none">
-                        
-                        <!-- Shortcut Meja 1-10 -->
-                        <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
-                            <button type="button" onclick="setBarQuickCustomer('Meja 1')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M1</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 2')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M2</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 3')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M3</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 4')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M4</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 5')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M5</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 6')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M6</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 7')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M7</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 8')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M8</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 9')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M9</button>
-                            <button type="button" onclick="setBarQuickCustomer('Meja 10')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold hover:border-orange-400">M10</button>
-                            <button type="button" onclick="setBarQuickCustomer('Takeaway')" class="shrink-0 px-2 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[11px] font-bold">Takeaway</button>
-                        </div>
-                    </div>
+                <input type="text" id="direct-customer-input" placeholder="Identitas / No. Meja / Ciri Pelanggan (Wajib)..." class="w-full bg-slate-900 border border-amber-500/50 focus:border-amber-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-white placeholder-slate-500 outline-none">
 
-                    <!-- Daftar Item Order Langsung Bar -->
-                    <div id="bar-direct-cart-list" class="flex-1 overflow-y-auto p-3 space-y-2">
-                        <!-- Dirender oleh JS -->
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="text-xs font-bold text-slate-400">
+                        <span id="direct-count" class="text-white font-black">0</span> Gelas • <span id="direct-total" class="font-mono font-black text-amber-400">Rp 0</span>
                     </div>
-
-                    <!-- Footer Modal: Tombol SIMPAN & KIRIM KE KASIR -->
-                    <div class="p-3 border-t border-slate-800 bg-slate-950 shrink-0 space-y-2">
-                        <div class="flex items-center justify-between text-xs px-1">
-                            <span class="text-slate-400 font-semibold">Total: <strong id="bar-direct-total-cups" class="text-white">0 Gelas</strong></span>
-                            <button type="button" onclick="clearBarDirectCart()" class="text-rose-400 hover:text-rose-300 font-bold">Reset</button>
-                        </div>
-                        <button id="btn-submit-bar-direct" onclick="submitDirectBarOrder()" disabled class="btn-tactile w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-xl shadow-orange-500/20 disabled:shadow-none flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed">
-                            <i data-lucide="send" class="w-5 h-5 stroke-[2.5]"></i>
-                            <span>SIMPAN & KIRIM KE KASIR</span>
-                        </button>
-                    </div>
+                    <button id="btn-submit-direct" onclick="submitDirectBarOrder()" disabled class="btn-tap px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-sm transition">
+                        KIRIM KE BAR & KASIR
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ==================== DRAWER RIWAYAT PESANAN HARI INI ==================== -->
-    <div id="history-drawer" class="fixed inset-0 z-50 hidden">
-        <div onclick="toggleHistoryDrawer()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
-        <div class="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-slate-900 border-l border-slate-800 flex flex-col shadow-2xl animate-slide-up">
-            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
-                    <div>
-                        <h2 class="font-extrabold text-base text-white">Riwayat Pesanan Selesai Hari Ini</h2>
-                        <p class="text-[11px] text-slate-400">Pengecekan ulang untuk Kasir maupun Barista</p>
-                    </div>
-                </div>
-                <button onclick="toggleHistoryDrawer()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-2.5">
-                <!-- Riwayat selesai dirender di sini -->
-            </div>
-        </div>
-    </div>
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1.5 w-full max-w-sm px-4"></div>
 
-    <!-- ==================== MODAL KODE RUANGAN / RESTORAN ==================== -->
-    <div id="room-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-        <div onclick="closeRoomModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
-        <div class="relative bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400">
-                        <i data-lucide="radio" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-black text-lg text-white">Kode Ruangan / Restoran</h3>
-                        <p class="text-xs text-slate-400">Samakan kode di HP/Tablet Kasir & Layar Bar</p>
-                    </div>
-                </div>
-                <button onclick="closeRoomModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-2">
-                <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">Kode Ruangan Aktif</label>
-                <input type="text" id="room-code-input" maxlength="16" placeholder="Contoh: BAR-01" class="w-full bg-slate-950 border-2 border-slate-700 focus:border-indigo-500 rounded-2xl px-4 py-3 font-mono font-black text-xl text-center text-amber-400 uppercase tracking-widest outline-none">
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                    Semua perangkat dengan kode ruangan yang sama akan terhubung secara real-time dua arah tanpa perlu login.
-                </p>
-            </div>
-
-            <div class="flex gap-2 pt-2">
-                <button onclick="closeRoomModal()" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">Batal</button>
-                <button onclick="saveRoomCode()" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm shadow-lg shadow-indigo-600/30">Simpan & Hubungkan</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL KELOLA MENU KUSTOM ==================== -->
-    <div id="menu-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-        <div onclick="closeMenuModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
-        <div class="relative bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            
-            <div class="p-5 border-b border-slate-800 flex items-center justify-between shrink-0">
-                <div>
-                    <h3 class="font-black text-lg text-white flex items-center gap-2">
-                        <i data-lucide="sliders-horizontal" class="w-5 h-5 text-amber-400"></i>
-                        Kelola Menu Minuman (Sync Ruangan)
-                    </h3>
-                    <p class="text-xs text-slate-400">Tambah, edit, atau hapus item minuman untuk Kasir & Barista</p>
-                </div>
-                <button onclick="closeMenuModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Form Tambah / Edit Menu -->
-            <div class="p-4 bg-slate-950/70 border-b border-slate-800 shrink-0">
-                <form id="menu-form" onsubmit="handleSaveMenuItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                    <input type="hidden" id="edit-menu-id">
-                    <div class="sm:col-span-5">
-                        <input type="text" id="menu-name-input" required placeholder="Nama Minuman (mis: Es Cendol)" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <select id="menu-category-input" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm font-bold text-white outline-none">
-                            <option value="Teh">🍵 Teh</option>
-                            <option value="Jeruk & Segar">🍊 Jeruk & Segar</option>
-                            <option value="Kopi">☕ Kopi</option>
-                            <option value="Jus">🥤 Jus</option>
-                            <option value="Air Mineral">💧 Air Mineral</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-3 flex gap-1.5">
-                        <button type="submit" id="menu-submit-btn" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-xl py-2.5 px-3 transition">
-                            + Tambah
-                        </button>
-                        <button type="button" id="menu-cancel-edit-btn" onclick="resetMenuForm()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl px-2.5">
-                            Batal
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Daftar Menu Saat Ini -->
-            <div id="manage-menu-list" class="flex-1 overflow-y-auto p-4 space-y-2">
-                <!-- List menu di modal -->
-            </div>
-
-            <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-between items-center text-xs shrink-0">
-                <button onclick="resetDefaultMenu()" class="text-slate-400 hover:text-amber-400 font-semibold underline">
-                    Reset ke 12 Menu Bawaan
-                </button>
-                <button onclick="closeMenuModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">
-                    Selesai
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== TOAST & UNDO NOTIFICATION BAR ==================== -->
-    <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4">
-        <!-- Toast dinamis masuk ke sini -->
-    </div>
-
-    <!-- ==================== FIREBASE & LOGIKA APLIKASI ==================== -->
+    <!-- ==================== APP LOGIC (FIREBASE + BROADCASTCHANNEL FALLBACK) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { 
-            getFirestore, doc, setDoc, addDoc, updateDoc, 
-            onSnapshot, collection, serverTimestamp 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Konfigurasi Global Firebase dari Environment
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kilatbar-default';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kilatbar-minimal';
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
         const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
 
-        let app = null;
         let db = null;
         let auth = null;
         let currentUser = null;
-        let unsubscribeOrders = null;
-        let unsubscribeMenu = null;
+        let unsubOrders = null;
+        let unsubMenu = null;
+        let localChannel = null;
 
-        // ==================== 12 MENU BAWAAN SESUAI KEBUTUHAN PRASMANAN ====================
         const DEFAULT_MENU = [
-            { id: 'm1', name: 'Es Teh Manis', category: 'Teh' },
-            { id: 'm2', name: 'Es Teh Tawar', category: 'Teh' },
-            { id: 'm3', name: 'Teh Hangat', category: 'Teh' },
-            { id: 'm4', name: 'Es Jeruk', category: 'Jeruk & Segar' },
-            { id: 'm5', name: 'Jeruk Hangat', category: 'Jeruk & Segar' },
-            { id: 'm6', name: 'Air Mineral', category: 'Air Mineral' },
-            { id: 'm7', name: 'Es Kopi Susu', category: 'Kopi' },
-            { id: 'm8', name: 'Kopi Hitam', category: 'Kopi' },
-            { id: 'm9', name: 'Es Lemon Tea', category: 'Jeruk & Segar' },
-            { id: 'm10', name: 'Thai Tea', category: 'Teh' },
-            { id: 'm11', name: 'Jus Alpukat', category: 'Jus' },
-            { id: 'm12', name: 'Jus Mangga', category: 'Jus' }
+            { id: 'd1', name: 'Es Teh Manis', price: 5000 },
+            { id: 'd2', name: 'Es Teh Tawar', price: 3000 },
+            { id: 'd3', name: 'Teh Hangat', price: 4000 },
+            { id: 'd4', name: 'Es Jeruk', price: 7000 },
+            { id: 'd5', name: 'Jeruk Hangat', price: 7000 },
+            { id: 'd6', name: 'Air Mineral', price: 5000 },
+            { id: 'd7', name: 'Es Kopi Susu', price: 12000 },
+            { id: 'd8', name: 'Kopi Hitam', price: 8000 },
+            { id: 'd9', name: 'Es Lemon Tea', price: 8000 },
+            { id: 'd10', name: 'Thai Tea', price: 10000 },
+            { id: 'd11', name: 'Jus Alpukat', price: 12000 },
+            { id: 'd12', name: 'Jus Mangga', price: 12000 }
         ];
 
-        const CATEGORY_STYLES = {
-            'Semua': { badge: 'bg-slate-800 text-white border-slate-700', card: 'from-slate-800 to-slate-900 border-slate-700', dot: 'bg-white' },
-            'Teh': { badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', card: 'from-amber-950/70 to-slate-900 border-amber-500/40 hover:border-amber-400', dot: 'bg-amber-400', text: 'text-amber-300' },
-            'Jeruk & Segar': { badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40', card: 'from-orange-950/70 to-slate-900 border-orange-500/40 hover:border-orange-400', dot: 'bg-orange-400', text: 'text-orange-300' },
-            'Kopi': { badge: 'bg-stone-500/25 text-stone-200 border-stone-400/40', card: 'from-stone-900 to-slate-900 border-stone-500/50 hover:border-stone-300', dot: 'bg-stone-300', text: 'text-stone-200' },
-            'Jus': { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', card: 'from-emerald-950/70 to-slate-900 border-emerald-500/40 hover:border-emerald-400', dot: 'bg-emerald-400', text: 'text-emerald-300' },
-            'Air Mineral': { badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', card: 'from-sky-950/70 to-slate-900 border-sky-500/40 hover:border-sky-400', dot: 'bg-sky-400', text: 'text-sky-300' }
-        };
+        // Load saved preferences from localStorage
+        const savedUi = JSON.parse(localStorage.getItem('kilatbar_ui_prefs') || '{}');
+        const defaultMode = window.innerWidth >= 1024 ? (savedUi.mode || 'split') : (savedUi.mode === 'barista' ? 'barista' : 'kasir');
 
         let state = {
-            mode: window.innerWidth >= 1024 ? 'split' : 'kasir',
+            mode: defaultMode,
             roomCode: localStorage.getItem('kilatbar_room') || 'BAR-01',
-            queueCounter: parseInt(localStorage.getItem('kilatbar_queue') || '1', 10),
-            selectedCategory: 'Semua',
-            menuItems: JSON.parse(localStorage.getItem('kilatbar_menu') || 'null') || [...DEFAULT_MENU],
-            // Keranjang Kasir -> Bar
-            cart: [],
-            selectedCartUid: null,
-            // Keranjang Barista -> Kasir (Order Langsung)
-            barDirectCart: [],
-            selectedBarDirectUid: null,
-            // Semua Order dari Firestore
+            queueNum: parseInt(localStorage.getItem('kilatbar_qnum') || '1', 10),
+            soundOn: savedUi.soundOn !== undefined ? savedUi.soundOn : true,
+            minimized: {
+                kasirBarAlert: !!savedUi.min_kasirBarAlert,
+                batchCounter: !!savedUi.min_batchCounter,
+                cards: {} // per-card minimize state by order id
+            },
+            kasirNotesExpanded: false,
+            kasirChips: [],
+            menu: JSON.parse(localStorage.getItem('kilatbar_menu') || 'null') || [...DEFAULT_MENU],
+            kasirCart: {}, // { menuId: qty }
+            directCart: {}, // { menuId: qty }
+            directChips: [],
             orders: [],
-            isMuted: false,
-            knownOrderIds: new Set(),
-            isInitialOrderLoad: true
+            knownIds: new Set(),
+            initialLoad: true
         };
 
-        // ==================== WEB AUDIO API (2 NADA DERING BERBEDA) ====================
-        let audioCtx = null;
-
-        function initAudio() {
-            if (!audioCtx) {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) audioCtx = new AudioContext();
-            }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+        function saveUiPrefs() {
+            localStorage.setItem('kilatbar_ui_prefs', JSON.stringify({
+                mode: state.mode,
+                soundOn: state.soundOn,
+                min_kasirBarAlert: state.minimized.kasirBarAlert,
+                min_batchCounter: state.minimized.batchCounter
+            }));
         }
 
-        // Nada Dering 1: Untuk BARISTA saat order masuk dari KASIR (Ting-Tong A5 -> D6)
-        window.playBaristaChime = function() {
-            if (state.isMuted) return;
+        function formatRp(num) {
+            return 'Rp ' + (num || 0).toLocaleString('id-ID');
+        }
+
+        // ==================== WEB AUDIO CHIMES ====================
+        let audioCtx = null;
+        function unlockAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        // 1 Chime: Kasir -> Barista
+        window.playKasirToBarChime = function() {
+            if (!state.soundOn) return;
             try {
-                initAudio();
+                unlockAudio();
                 if (!audioCtx) return;
-
                 const now = audioCtx.currentTime;
-                const notes = [
-                    { freq: 880, start: 0, dur: 0.24 },      // A5
-                    { freq: 1174.66, start: 0.13, dur: 0.45 } // D6
-                ];
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            } catch (e) {}
+        };
 
-                notes.forEach(n => {
+        // 2-Tone Chime: Barista -> Kasir
+        window.playBarToKasirChime = function() {
+            if (!state.soundOn) return;
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                [1046.5, 1318.5].forEach((freq, idx) => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
                     osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(n.freq, now + n.start);
-
-                    gain.gain.setValueAtTime(0.001, now + n.start);
-                    gain.gain.exponentialRampToValueAtTime(0.35, now + n.start + 0.02);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.3, now + idx * 0.14 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
                     osc.connect(gain);
                     gain.connect(audioCtx.destination);
-
-                    osc.start(now + n.start);
-                    osc.stop(now + n.start + n.dur);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.35);
                 });
-            } catch (e) {
-                console.warn('Audio error:', e);
-            }
+            } catch (e) {}
         };
 
-        // Nada Dering 2: Untuk KASIR saat tagihan order langsung masuk dari BARISTA (3 Nada Cepat C6 -> E6 -> G6)
-        window.playKasirBillChime = function() {
-            if (state.isMuted) return;
-            try {
-                initAudio();
-                if (!audioCtx) return;
-
-                const now = audioCtx.currentTime;
-                const notes = [
-                    { freq: 1046.50, start: 0, dur: 0.16 },    // C6
-                    { freq: 1318.51, start: 0.11, dur: 0.16 }, // E6
-                    { freq: 1567.98, start: 0.22, dur: 0.35 }  // G6
-                ];
-
-                notes.forEach(n => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(n.freq, now + n.start);
-
-                    gain.gain.setValueAtTime(0.001, now + n.start);
-                    gain.gain.exponentialRampToValueAtTime(0.35, now + n.start + 0.015);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-
-                    osc.start(now + n.start);
-                    osc.stop(now + n.start + n.dur);
-                });
-            } catch (e) {
-                console.warn('Audio error:', e);
-            }
+        window.toggleSound = function() {
+            unlockAudio();
+            state.soundOn = !state.soundOn;
+            saveUiPrefs();
+            updateSoundUI();
+            if (state.soundOn) playKasirToBarChime();
         };
 
-        window.toggleMute = function() {
-            initAudio();
-            state.isMuted = !state.isMuted;
-            const icon = document.getElementById('sound-icon');
-            const label = document.getElementById('sound-label');
-            if (state.isMuted) {
-                icon.setAttribute('data-lucide', 'volume-x');
-                icon.classList.remove('text-emerald-400');
-                icon.classList.add('text-rose-400');
-                if (label) label.textContent = 'Suara Mati';
-                showToast('Suara notifikasi dimatikan', 'info');
+        function updateSoundUI() {
+            const btn = document.getElementById('settings-sound-btn');
+            const status = document.getElementById('settings-sound-status');
+            if (state.soundOn) {
+                btn.textContent = 'ON';
+                btn.className = 'btn-tap px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black';
+                status.textContent = 'Aktif (Bel otomatis berbunyi)';
             } else {
-                icon.setAttribute('data-lucide', 'volume-2');
-                icon.classList.remove('text-rose-400');
-                icon.classList.add('text-emerald-400');
-                if (label) label.textContent = 'Suara Aktif';
-                playBaristaChime();
-                showToast('Suara notifikasi aktif', 'success');
+                btn.textContent = 'OFF';
+                btn.className = 'btn-tap px-3.5 py-2 rounded-xl bg-slate-800 text-slate-400 text-xs font-black';
+                status.textContent = 'Mati (Mode hening)';
             }
-            lucide.createIcons();
-        };
+        }
 
-        // ==================== INISIALISASI FIREBASE & REAL-TIME SYNC ====================
-        async function initFirebase() {
+        // ==================== REAL-TIME SYNC (FIRESTORE + LOCAL FALLBACK) ====================
+        function setupLocalFallbackSync() {
+            const storageKey = `kilatbar_orders_${state.roomCode}`;
+            try {
+                state.orders = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            } catch (e) {
+                state.orders = [];
+            }
+
+            if ('BroadcastChannel' in window) {
+                if (localChannel) localChannel.close();
+                localChannel = new BroadcastChannel(`kilatbar_bc_${state.roomCode}`);
+                localChannel.onmessage = (ev) => {
+                    if (ev.data?.type === 'SYNC_ORDERS') {
+                        handleIncomingOrders(ev.data.orders, false);
+                    } else if (ev.data?.type === 'SYNC_MENU') {
+                        state.menu = ev.data.menu;
+                        renderAll();
+                    }
+                };
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === storageKey && e.newValue) {
+                    handleIncomingOrders(JSON.parse(e.newValue), false);
+                }
+            });
+
+            handleIncomingOrders(state.orders, true);
+        }
+
+        function persistLocalOrders() {
+            const storageKey = `kilatbar_orders_${state.roomCode}`;
+            localStorage.setItem(storageKey, JSON.stringify(state.orders));
+            if (localChannel) {
+                localChannel.postMessage({ type: 'SYNC_ORDERS', orders: state.orders });
+            }
+        }
+
+        function handleIncomingOrders(list, isInitial) {
+            let triggerKasirBell = false;
+            let triggerBarBell = false;
+
+            list.forEach(o => {
+                if (!isInitial && !state.knownIds.has(o.id)) {
+                    if (o.source === 'bar_direct' && !o.kasirBilled) triggerKasirBell = true;
+                    else if (o.source === 'kasir' && o.status === 'pending') triggerBarBell = true;
+                }
+                state.knownIds.add(o.id);
+            });
+
+            state.orders = list;
+            if (triggerKasirBell) playBarToKasirChime();
+            else if (triggerBarBell) playKasirToBarChime();
+
+            renderAll();
+        }
+
+        async function initSync() {
+            const dot = document.getElementById('conn-dot');
             if (!firebaseConfig) {
-                updateConnectionUI('offline', 'Mode Lokal');
+                dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+                setupLocalFallbackSync();
                 return;
             }
 
             try {
-                app = initializeApp(firebaseConfig);
+                const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
-
-                if (initialAuthToken) {
-                    await signInWithCustomToken(auth, initialAuthToken);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
+                if (initialAuthToken) await signInWithCustomToken(auth, initialAuthToken);
+                else await signInAnonymously(auth);
                 currentUser = auth.currentUser;
-                updateConnectionUI('online', 'Real-Time 2-Arah');
-                subscribeToRoom(state.roomCode);
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                subscribeRoom(state.roomCode);
             } catch (err) {
-                console.error('Firebase Auth/Init Error:', err);
-                updateConnectionUI('offline', 'Gagal Terhubung');
+                dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+                setupLocalFallbackSync();
             }
         }
 
-        function updateConnectionUI(status, text) {
-            const badge = document.getElementById('conn-badge');
-            const dot = document.getElementById('conn-dot');
-            const label = document.getElementById('conn-text');
-
-            label.textContent = text;
-            if (status === 'online') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-            } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30';
-                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        function subscribeRoom(room) {
+            if (!db || !currentUser) {
+                setupLocalFallbackSync();
+                return;
             }
-        }
+            if (unsubOrders) unsubOrders();
+            if (unsubMenu) unsubMenu();
 
-        function subscribeToRoom(roomCode) {
-            if (!db || !currentUser) return;
+            state.initialLoad = true;
+            state.knownIds.clear();
 
-            if (unsubscribeOrders) unsubscribeOrders();
-            if (unsubscribeMenu) unsubscribeMenu();
-
-            state.isInitialOrderLoad = true;
-            state.knownOrderIds.clear();
-
-            const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', `orders_${roomCode}`);
-            unsubscribeOrders = onSnapshot(ordersCol, (snapshot) => {
-                const fetchedOrders = [];
-                let newFromKasir = false;
-                let newDirectFromBar = false;
-
-                snapshot.forEach(docSnap => {
-                    const data = docSnap.data();
-                    const orderObj = {
-                        id: docSnap.id,
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${room}`);
+            unsubOrders = onSnapshot(colRef, (snap) => {
+                const list = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    list.push({
+                        id: d.id,
                         ...data,
-                        source: data.source || 'kasir', // 'kasir' | 'bar_direct'
+                        source: data.source || 'kasir',
                         kasirBilled: data.kasirBilled !== undefined ? data.kasirBilled : true,
-                        createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : (data.clientTimestamp || Date.now())
-                    };
-                    fetchedOrders.push(orderObj);
-
-                    if (!state.isInitialOrderLoad && !state.knownOrderIds.has(orderObj.id)) {
-                        if (orderObj.source === 'bar_direct' && !orderObj.kasirBilled) {
-                            newDirectFromBar = true;
-                        } else if (orderObj.source === 'kasir' && orderObj.status === 'pending') {
-                            newFromKasir = true;
-                        }
-                    }
-                    state.knownOrderIds.add(orderObj.id);
+                        createdAtMs: data.createdAt?.toMillis ? data.createdAt.toMillis() : (data.clientTs || Date.now())
+                    });
                 });
-
-                state.orders = fetchedOrders;
-                state.isInitialOrderLoad = false;
-
-                if (newDirectFromBar) {
-                    playKasirBillChime();
-                } else if (newFromKasir) {
-                    playBaristaChime();
-                }
-
-                renderAllViews();
-            }, (error) => {
-                console.error('Snapshot Orders Error:', error);
-                updateConnectionUI('offline', 'Sync Terputus');
+                handleIncomingOrders(list, state.initialLoad);
+                state.initialLoad = false;
+            }, () => {
+                setupLocalFallbackSync();
             });
 
-            // Listener Sinkronisasi Menu Kustom per Ruangan
-            const menuDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'room_menus', roomCode);
-            unsubscribeMenu = onSnapshot(menuDocRef, (docSnap) => {
-                if (docSnap.exists() && Array.isArray(docSnap.data().items)) {
-                    state.menuItems = docSnap.data().items;
-                    localStorage.setItem('kilatbar_menu', JSON.stringify(state.menuItems));
-                    renderMenuGrid();
-                    renderBarDirectMenuGrid();
-                    renderManageMenuList();
+            const menuRef = doc(db, 'artifacts', appId, 'public', 'data', 'menus', room);
+            unsubMenu = onSnapshot(menuRef, (snap) => {
+                if (snap.exists() && Array.isArray(snap.data().items)) {
+                    state.menu = snap.data().items;
+                    localStorage.setItem('kilatbar_menu', JSON.stringify(state.menu));
+                    renderAll();
                 }
-            }, (error) => {
-                console.error('Snapshot Menu Error:', error);
             });
         }
 
-        function renderAllViews() {
-            renderBaristaKDS();
-            renderKasirBarBills();
-        }
-
-        // ==================== NAVIGASI 3 MODE ====================
+        // ==================== MODE SWITCHER & MINIMIZE/MAXIMIZE ====================
         window.setMode = function(mode) {
             state.mode = mode;
-            const panelKasir = document.getElementById('panel-kasir');
-            const panelBarista = document.getElementById('panel-barista');
+            saveUiPrefs();
 
             ['kasir', 'barista', 'split'].forEach(m => {
-                const btn = document.getElementById(`tab-${m}`);
+                const btn = document.getElementById(`mode-btn-${m}`);
                 if (!btn) return;
                 if (m === mode) {
-                    btn.classList.add('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.add('bg-amber-500', 'text-slate-950');
                     btn.classList.remove('text-slate-400', 'hover:text-white');
                 } else {
-                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.remove('bg-amber-500', 'text-slate-950');
                     btn.classList.add('text-slate-400', 'hover:text-white');
                 }
             });
 
+            const pKasir = document.getElementById('panel-kasir');
+            const pBarista = document.getElementById('panel-barista');
+
             if (mode === 'kasir') {
-                panelKasir.classList.remove('hidden', 'w-1/2', 'border-r', 'border-slate-800');
-                panelKasir.classList.add('flex-1');
-                panelBarista.classList.add('hidden');
+                pKasir.classList.remove('hidden', 'w-1/2', 'border-r', 'border-slate-800');
+                pKasir.classList.add('flex-1');
+                pBarista.classList.add('hidden');
             } else if (mode === 'barista') {
-                panelKasir.classList.add('hidden');
-                panelBarista.classList.remove('hidden', 'w-1/2');
-                panelBarista.classList.add('flex-1');
-            } else if (mode === 'split') {
-                panelKasir.classList.remove('hidden', 'flex-1');
-                panelKasir.classList.add('w-1/2', 'border-r', 'border-slate-800');
-                panelBarista.classList.remove('hidden', 'flex-1');
-                panelBarista.classList.add('w-1/2');
+                pKasir.classList.add('hidden');
+                pBarista.classList.remove('hidden', 'w-1/2');
+                pBarista.classList.add('flex-1');
+            } else {
+                pKasir.classList.remove('hidden', 'flex-1');
+                pKasir.classList.add('w-1/2', 'border-r', 'border-slate-800');
+                pBarista.classList.remove('hidden', 'flex-1');
+                pBarista.classList.add('w-1/2');
             }
         };
 
-        // ==================== ALUR 1: KASIR -> BARISTA ====================
-        function renderCategoryTabs() {
-            const categories = ['Semua', 'Teh', 'Jeruk & Segar', 'Kopi', 'Jus', 'Air Mineral'];
-            const container = document.getElementById('category-tabs');
-            container.innerHTML = categories.map(cat => {
-                const isActive = state.selectedCategory === cat;
-                const style = CATEGORY_STYLES[cat] || CATEGORY_STYLES['Semua'];
+        window.togglePanelMinimize = function(panelKey) {
+            state.minimized[panelKey] = !state.minimized[panelKey];
+            saveUiPrefs();
+            renderAll();
+        };
+
+        window.toggleCardMinimize = function(orderId) {
+            state.minimized.cards[orderId] = !state.minimized.cards[orderId];
+            renderBaristaView();
+        };
+
+        // ==================== KASIR VIEW: DRINK GRID & CHECKOUT BAR ====================
+        function renderKasirDrinks() {
+            const grid = document.getElementById('kasir-drink-grid');
+            grid.innerHTML = state.menu.map(item => {
+                const qty = state.kasirCart[item.id] || 0;
+                const selectedClass = qty > 0
+                    ? 'bg-slate-800/95 border-amber-400 shadow-md shadow-amber-500/10'
+                    : 'bg-slate-900/90 border-slate-800 hover:border-slate-700';
+
                 return `
-                    <button onclick="selectCategory('${cat}')" class="btn-tactile shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all flex items-center gap-1.5 ${
-                        isActive 
-                        ? 'bg-white text-slate-950 border-white shadow-md' 
-                        : `${style.badge} opacity-85 hover:opacity-100`
-                    }">
-                        <span class="w-2 h-2 rounded-full ${isActive ? 'bg-slate-950' : style.dot}"></span>
-                        ${cat}
-                    </button>
+                    <div onclick="incrementKasirItem('${item.id}')" class="btn-tap relative cursor-pointer rounded-2xl border p-3.5 min-h-[92px] flex flex-col justify-between transition ${selectedClass}">
+                        ${qty > 0 ? `
+                            <button type="button" onclick="decrementKasirItem('${item.id}', event)" aria-label="Kurangi" class="btn-tap absolute -top-2 -left-2 w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-black text-base flex items-center justify-center shadow-lg z-10">
+                                −
+                            </button>
+                            <span class="absolute -top-2 -right-2 min-w-[28px] h-7 px-1.5 rounded-full bg-amber-400 text-slate-950 font-mono font-black text-sm flex items-center justify-center shadow-lg">
+                                ${qty}
+                            </span>
+                        ` : ''}
+                        <div class="font-extrabold text-sm sm:text-base text-white leading-snug pr-2">${item.name}</div>
+                        <div class="font-mono text-xs font-bold text-slate-400 mt-2">${formatRp(item.price)}</div>
+                    </div>
                 `;
             }).join('');
         }
 
-        window.selectCategory = function(cat) {
-            state.selectedCategory = cat;
-            renderCategoryTabs();
-            renderMenuGrid();
+        window.incrementKasirItem = function(id) {
+            unlockAudio();
+            state.kasirCart[id] = (state.kasirCart[id] || 0) + 1;
+            renderKasirDrinks();
+            renderKasirCheckoutBar();
         };
 
-        function renderMenuGrid() {
-            const container = document.getElementById('menu-grid');
-            const filtered = state.selectedCategory === 'Semua' 
-                ? state.menuItems 
-                : state.menuItems.filter(item => item.category === state.selectedCategory);
-
-            container.innerHTML = filtered.map((item, idx) => {
-                const style = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Teh'];
-                const shortcutBadge = idx < 9 ? `<span class="absolute top-2 right-2 w-5 h-5 rounded-md bg-slate-950/80 border border-slate-700 text-slate-400 font-mono text-[10px] font-bold flex items-center justify-center">${idx + 1}</span>` : '';
-                
-                return `
-                    <button onclick="addToCart('${item.id}')" class="btn-tactile relative group text-left p-3 rounded-2xl bg-gradient-to-br ${style.card} border transition-all flex flex-col justify-between min-h-[86px] shadow-sm hover:shadow-md">
-                        ${shortcutBadge}
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full ${style.dot}"></span>
-                            <span class="text-[10px] font-bold uppercase tracking-wider ${style.text || 'text-slate-400'}">${item.category}</span>
-                        </div>
-                        <div class="font-extrabold text-sm sm:text-base text-white leading-tight mt-1.5 pr-3">
-                            ${item.name}
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        window.addToCart = function(menuId) {
-            initAudio();
-            const menu = state.menuItems.find(m => m.id === menuId);
-            if (!menu) return;
-
-            const existingIndex = state.cart.findIndex(c => c.menuId === menuId && c.modifiers.length === 0);
-            if (existingIndex !== -1) {
-                state.cart[existingIndex].qty += 1;
-                state.selectedCartUid = state.cart[existingIndex].uid;
-            } else {
-                const newUid = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-                state.cart.push({
-                    uid: newUid,
-                    menuId: menu.id,
-                    name: menu.name,
-                    category: menu.category,
-                    qty: 1,
-                    modifiers: []
-                });
-                state.selectedCartUid = newUid;
-            }
-
-            renderCart();
+        window.decrementKasirItem = function(id, e) {
+            if (e) e.stopPropagation();
+            if (!state.kasirCart[id]) return;
+            state.kasirCart[id] -= 1;
+            if (state.kasirCart[id] <= 0) delete state.kasirCart[id];
+            renderKasirDrinks();
+            renderKasirCheckoutBar();
         };
 
-        window.selectCartRow = function(uid) {
-            state.selectedCartUid = uid;
-            renderCart();
+        window.clearKasirCart = function() {
+            state.kasirCart = {};
+            state.kasirChips = [];
+            state.kasirNotesExpanded = false;
+            document.getElementById('kasir-note-input').value = '';
+            renderKasirDrinks();
+            renderKasirCheckoutBar();
         };
 
-        window.applyQuickModifier = function(mod) {
-            if (state.cart.length === 0) {
-                showToast('Pilih minuman dulu sebelum menambah catatan', 'info');
-                return;
-            }
-
-            let targetItem = state.cart.find(c => c.uid === state.selectedCartUid) || state.cart[state.cart.length - 1];
-            state.selectedCartUid = targetItem.uid;
-
-            const iceGroup = ['Less Ice', 'Normal Ice', 'Panas'];
-            if (iceGroup.includes(mod)) {
-                targetItem.modifiers = targetItem.modifiers.filter(m => !iceGroup.includes(m));
-            }
-
-            const idx = targetItem.modifiers.indexOf(mod);
-            if (idx > -1) {
-                targetItem.modifiers.splice(idx, 1);
-            } else {
-                targetItem.modifiers.push(mod);
-            }
-
-            renderCart();
+        window.toggleKasirNotes = function() {
+            state.kasirNotesExpanded = !state.kasirNotesExpanded;
+            renderKasirCheckoutBar();
         };
 
-        window.updateCartQty = function(uid, delta, event) {
-            if (event) event.stopPropagation();
-            const idx = state.cart.findIndex(c => c.uid === uid);
-            if (idx === -1) return;
+        window.toggleQuickNoteChip = function(chip) {
+            const idx = state.kasirChips.indexOf(chip);
+            if (idx > -1) state.kasirChips.splice(idx, 1);
+            else state.kasirChips.push(chip);
+            updateNoteChipsUI();
+        };
 
-            state.cart[idx].qty += delta;
-            if (state.cart[idx].qty <= 0) {
-                state.cart.splice(idx, 1);
-                if (state.selectedCartUid === uid) {
-                    state.selectedCartUid = state.cart.length > 0 ? state.cart[state.cart.length - 1].uid : null;
+        window.setTablePrefix = function() {
+            const inp = document.getElementById('kasir-note-input');
+            if (!inp.value.startsWith('Meja ')) inp.value = 'Meja ';
+            inp.focus();
+        };
+
+        function updateNoteChipsUI() {
+            document.querySelectorAll('.note-chip').forEach(btn => {
+                const label = btn.textContent.trim();
+                if (state.kasirChips.includes(label)) {
+                    btn.classList.add('ring-2', 'ring-amber-400', 'bg-slate-700');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-amber-400', 'bg-slate-700');
                 }
-            }
-            renderCart();
-        };
-
-        window.clearCart = function() {
-            state.cart = [];
-            state.selectedCartUid = null;
-            document.getElementById('customer-note-input').value = '';
-            renderCart();
-        };
-
-        window.setQuickTable = function(label) {
-            const input = document.getElementById('customer-note-input');
-            input.value = input.value === label ? '' : label;
-        };
-
-        window.resetQueueNumber = function() {
-            state.queueCounter = 1;
-            localStorage.setItem('kilatbar_queue', '1');
-            updateQueueDisplay();
-            showToast('Nomor antrean di-reset ke #01', 'info');
-        };
-
-        function updateQueueDisplay() {
-            const formatted = '#' + String(state.queueCounter).padStart(2, '0');
-            document.getElementById('queue-number-display').textContent = formatted;
+            });
         }
 
-        function renderCart() {
-            const container = document.getElementById('cart-items-container');
-            const sendBtn = document.getElementById('btn-send-to-bar');
-            const totalCupsEl = document.getElementById('cart-total-cups');
-            const modTargetEl = document.getElementById('active-mod-target');
+        function renderKasirCheckoutBar() {
+            const bar = document.getElementById('kasir-checkout-bar');
+            const notesPanel = document.getElementById('kasir-notes-panel');
+            const toggleBtn = document.getElementById('btn-toggle-kasir-notes');
 
-            const totalCups = state.cart.reduce((sum, item) => sum + item.qty, 0);
-            totalCupsEl.textContent = `${totalCups} Gelas`;
-            sendBtn.disabled = state.cart.length === 0;
+            let totalQty = 0;
+            let totalPrice = 0;
+            Object.entries(state.kasirCart).forEach(([id, qty]) => {
+                const item = state.menu.find(m => m.id === id);
+                if (item) {
+                    totalQty += qty;
+                    totalPrice += item.price * qty;
+                }
+            });
 
-            const activeItem = state.cart.find(c => c.uid === state.selectedCartUid);
-            modTargetEl.textContent = activeItem ? `(${activeItem.name})` : '(Pilih Item)';
-
-            if (state.cart.length === 0) {
-                container.innerHTML = `
-                    <div class="h-full flex flex-col items-center justify-center text-center p-4 text-slate-500">
-                        <i data-lucide="cup-soda" class="w-9 h-9 mb-2 opacity-30"></i>
-                        <p class="text-xs font-bold text-slate-400">Keranjang Kasir kosong</p>
-                        <p class="text-[11px] mt-0.5">Ketuk tombol minuman untuk input cepat</p>
-                    </div>
-                `;
-                lucide.createIcons();
+            if (totalQty === 0) {
+                bar.classList.add('hidden');
                 return;
             }
 
-            container.innerHTML = state.cart.map(item => {
-                const isSelected = item.uid === state.selectedCartUid;
-                const modBadges = item.modifiers.map(m => getModifierBadgeHtml(m)).join('');
+            bar.classList.remove('hidden');
+            document.getElementById('kasir-cart-count').textContent = totalQty;
+            document.getElementById('kasir-cart-total').textContent = formatRp(totalPrice);
 
-                return `
-                    <div onclick="selectCartRow('${item.uid}')" class="p-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                        isSelected 
-                        ? 'bg-slate-800/90 border-amber-500/70 shadow-sm' 
-                        : 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
-                    }">
-                        <div class="flex-1 min-w-0">
-                            <div class="font-extrabold text-sm text-white truncate">${item.name}</div>
-                            ${modBadges ? `<div class="flex flex-wrap gap-1 mt-1">${modBadges}</div>` : '<div class="text-[10px] text-slate-500 mt-0.5">Standar</div>'}
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="updateCartQty('${item.uid}', -1, event)" class="btn-tactile w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 border border-slate-700 flex items-center justify-center font-black text-sm transition">-</button>
-                            <span class="w-6 text-center font-mono font-black text-sm text-amber-400">${item.qty}</span>
-                            <button onclick="updateCartQty('${item.uid}', 1, event)" class="btn-tactile w-7 h-7 rounded-lg bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-400 border border-slate-700 flex items-center justify-center font-black text-sm transition">+</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            if (state.kasirNotesExpanded) {
+                notesPanel.classList.remove('hidden');
+                toggleBtn.textContent = '− Catatan';
+            } else {
+                notesPanel.classList.add('hidden');
+                const hasNote = state.kasirChips.length > 0 || document.getElementById('kasir-note-input').value.trim().length > 0;
+                toggleBtn.textContent = hasNote ? '✓ Catatan' : '+ Catatan';
+            }
+            updateNoteChipsUI();
         }
 
-        function getModifierBadgeHtml(m) {
-            let color = 'bg-slate-700 text-slate-200';
-            if (m === 'Less Ice' || m === 'Normal Ice') color = 'bg-sky-500/25 text-sky-300 border border-sky-500/40';
-            if (m === 'Panas') color = 'bg-orange-500/25 text-orange-300 border border-orange-500/40';
-            if (m === 'Tawar' || m === 'Less Sugar') color = 'bg-rose-500/25 text-rose-300 border border-rose-500/40';
-            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${color}">${m}</span>`;
-        }
+        window.submitKasirOrder = async function() {
+            const items = [];
+            let totalPrice = 0;
 
-        window.submitOrderToBar = async function() {
-            if (state.cart.length === 0) return;
-            initAudio();
+            Object.entries(state.kasirCart).forEach(([id, qty]) => {
+                const m = state.menu.find(x => x.id === id);
+                if (m && qty > 0) {
+                    items.push({ name: m.name, qty, price: m.price });
+                    totalPrice += m.price * qty;
+                }
+            });
+            if (items.length === 0) return;
 
-            const queueLabel = '#' + String(state.queueCounter).padStart(2, '0');
-            const noteText = document.getElementById('customer-note-input').value.trim();
+            unlockAudio();
+            const rawNote = document.getElementById('kasir-note-input').value.trim();
+            const combinedNotes = [...state.kasirChips, ...(rawNote ? [rawNote] : [])].join(' • ');
+            const qLabel = '#' + String(state.queueNum).padStart(2, '0');
 
-            const orderPayload = {
-                queueNumber: queueLabel,
-                customerNote: noteText,
+            state.queueNum = state.queueNum >= 99 ? 1 : state.queueNum + 1;
+            localStorage.setItem('kilatbar_qnum', String(state.queueNum));
+
+            const orderData = {
+                queueNumber: qLabel,
+                note: combinedNotes,
+                items,
+                totalPrice,
                 source: 'kasir',
-                kasirBilled: true, // Sudah diinput kasir
-                items: state.cart.map(c => ({
-                    name: c.name,
-                    category: c.category,
-                    qty: c.qty,
-                    modifiers: [...c.modifiers]
-                })),
+                kasirBilled: true,
                 status: 'pending',
-                clientTimestamp: Date.now(),
-                createdAt: serverTimestamp()
+                clientTs: Date.now()
             };
 
-            state.queueCounter += 1;
-            if (state.queueCounter > 99) state.queueCounter = 1;
-            localStorage.setItem('kilatbar_queue', String(state.queueCounter));
-            updateQueueDisplay();
+            clearKasirCart();
+            showToast(`Order ${qLabel} terkirim ke Bar ⚡`);
 
-            state.cart = [];
-            state.selectedCartUid = null;
-            document.getElementById('customer-note-input').value = '';
-            renderCart();
-
-            const btn = document.getElementById('btn-send-to-bar');
-            btn.classList.add('animate-pop');
-            setTimeout(() => btn.classList.remove('animate-pop'), 250);
-
-            showToast(`⚡ Order ${queueLabel} ${noteText ? `(${noteText})` : ''} terkirim ke Bar!`, 'success');
-
-            try {
-                if (db && currentUser) {
-                    const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
-                    await addDoc(ordersCol, orderPayload);
-                } else {
-                    const localId = 'local_' + Date.now();
-                    state.orders.push({ id: localId, ...orderPayload, createdAtMs: Date.now() });
-                    playBaristaChime();
-                    renderAllViews();
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
+                    await addDoc(colRef, { ...orderData, createdAt: serverTimestamp() });
+                } catch (e) {
+                    showToast('Gagal kirim ke cloud');
                 }
-            } catch (err) {
-                console.error('Gagal mengirim order:', err);
-                showToast('Gagal sinkronisasi ke cloud, cek koneksi!', 'error');
-            }
-        };
-
-        // ==================== ALUR 2: BARISTA -> KASIR (ORDER LANGSUNG DI BAR) ====================
-        window.openDirectBarOrderModal = function() {
-            initAudio();
-            state.barDirectCart = [];
-            state.selectedBarDirectUid = null;
-            document.getElementById('bar-customer-id-input').value = '';
-            renderBarDirectMenuGrid();
-            renderBarDirectCart();
-
-            const modal = document.getElementById('direct-bar-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => document.getElementById('bar-customer-id-input').focus(), 100);
-        };
-
-        window.closeDirectBarOrderModal = function() {
-            const modal = document.getElementById('direct-bar-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        window.setBarQuickCustomer = function(label) {
-            const input = document.getElementById('bar-customer-id-input');
-            input.value = input.value === label ? '' : label;
-            validateBarDirectSubmitBtn();
-        };
-
-        function renderBarDirectMenuGrid() {
-            const container = document.getElementById('bar-direct-menu-grid');
-            if (!container) return;
-
-            container.innerHTML = state.menuItems.map(item => {
-                const style = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Teh'];
-                return `
-                    <button type="button" onclick="addToBarDirectCart('${item.id}')" class="btn-tactile text-left p-2.5 rounded-2xl bg-gradient-to-br ${style.card} border transition-all flex flex-col justify-between min-h-[76px]">
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full ${style.dot}"></span>
-                            <span class="text-[10px] font-bold uppercase tracking-wider ${style.text || 'text-slate-400'}">${item.category}</span>
-                        </div>
-                        <div class="font-extrabold text-xs sm:text-sm text-white leading-tight mt-1">
-                            ${item.name}
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        window.addToBarDirectCart = function(menuId) {
-            const menu = state.menuItems.find(m => m.id === menuId);
-            if (!menu) return;
-
-            const existingIndex = state.barDirectCart.findIndex(c => c.menuId === menuId && c.modifiers.length === 0);
-            if (existingIndex !== -1) {
-                state.barDirectCart[existingIndex].qty += 1;
-                state.selectedBarDirectUid = state.barDirectCart[existingIndex].uid;
             } else {
-                const newUid = 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-                state.barDirectCart.push({
-                    uid: newUid,
-                    menuId: menu.id,
-                    name: menu.name,
-                    category: menu.category,
-                    qty: 1,
-                    modifiers: []
-                });
-                state.selectedBarDirectUid = newUid;
-            }
-            renderBarDirectCart();
-        };
-
-        window.selectBarDirectRow = function(uid) {
-            state.selectedBarDirectUid = uid;
-            renderBarDirectCart();
-        };
-
-        window.applyBarDirectModifier = function(mod) {
-            if (state.barDirectCart.length === 0) {
-                showToast('Pilih minuman dulu', 'info');
-                return;
-            }
-            let targetItem = state.barDirectCart.find(c => c.uid === state.selectedBarDirectUid) || state.barDirectCart[state.barDirectCart.length - 1];
-            state.selectedBarDirectUid = targetItem.uid;
-
-            const iceGroup = ['Less Ice', 'Normal Ice', 'Panas'];
-            if (iceGroup.includes(mod)) {
-                targetItem.modifiers = targetItem.modifiers.filter(m => !iceGroup.includes(m));
-            }
-
-            const idx = targetItem.modifiers.indexOf(mod);
-            if (idx > -1) {
-                targetItem.modifiers.splice(idx, 1);
-            } else {
-                targetItem.modifiers.push(mod);
-            }
-            renderBarDirectCart();
-        };
-
-        window.updateBarDirectQty = function(uid, delta, event) {
-            if (event) event.stopPropagation();
-            const idx = state.barDirectCart.findIndex(c => c.uid === uid);
-            if (idx === -1) return;
-
-            state.barDirectCart[idx].qty += delta;
-            if (state.barDirectCart[idx].qty <= 0) {
-                state.barDirectCart.splice(idx, 1);
-                if (state.selectedBarDirectUid === uid) {
-                    state.selectedBarDirectUid = state.barDirectCart.length > 0 ? state.barDirectCart[state.barDirectCart.length - 1].uid : null;
-                }
-            }
-            renderBarDirectCart();
-        };
-
-        window.clearBarDirectCart = function() {
-            state.barDirectCart = [];
-            state.selectedBarDirectUid = null;
-            renderBarDirectCart();
-        };
-
-        function validateBarDirectSubmitBtn() {
-            const btn = document.getElementById('btn-submit-bar-direct');
-            const idVal = document.getElementById('bar-customer-id-input').value.trim();
-            btn.disabled = state.barDirectCart.length === 0 || idVal.length === 0;
-        }
-
-        document.getElementById('bar-customer-id-input').addEventListener('input', validateBarDirectSubmitBtn);
-
-        function renderBarDirectCart() {
-            const container = document.getElementById('bar-direct-cart-list');
-            const totalCupsEl = document.getElementById('bar-direct-total-cups');
-            const modTargetEl = document.getElementById('bar-mod-target');
-
-            const totalCups = state.barDirectCart.reduce((sum, item) => sum + item.qty, 0);
-            totalCupsEl.textContent = `${totalCups} Gelas`;
-            validateBarDirectSubmitBtn();
-
-            const activeItem = state.barDirectCart.find(c => c.uid === state.selectedBarDirectUid);
-            modTargetEl.textContent = activeItem ? `(${activeItem.name})` : '(Pilih Item)';
-
-            if (state.barDirectCart.length === 0) {
-                container.innerHTML = `
-                    <div class="h-full flex flex-col items-center justify-center text-center p-4 text-slate-500">
-                        <p class="text-xs font-bold text-slate-400">Belum ada minuman dipilih</p>
-                        <p class="text-[11px] mt-0.5">Ketuk menu di kiri & isi meja/ciri pelanggan</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = state.barDirectCart.map(item => {
-                const isSelected = item.uid === state.selectedBarDirectUid;
-                const modBadges = item.modifiers.map(m => getModifierBadgeHtml(m)).join('');
-
-                return `
-                    <div onclick="selectBarDirectRow('${item.uid}')" class="p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                        isSelected 
-                        ? 'bg-slate-800 border-orange-500/80' 
-                        : 'bg-slate-900 border-slate-800'
-                    }">
-                        <div class="flex-1 min-w-0">
-                            <div class="font-extrabold text-xs text-white truncate">${item.name}</div>
-                            ${modBadges ? `<div class="flex flex-wrap gap-1 mt-1">${modBadges}</div>` : ''}
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="updateBarDirectQty('${item.uid}', -1, event)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-200 font-black text-sm">-</button>
-                            <span class="w-6 text-center font-mono font-black text-sm text-orange-400">${item.qty}</span>
-                            <button type="button" onclick="updateBarDirectQty('${item.uid}', 1, event)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-emerald-500/20 text-slate-200 font-black text-sm">+</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        window.submitDirectBarOrder = async function() {
-            const customerIdentity = document.getElementById('bar-customer-id-input').value.trim();
-            if (state.barDirectCart.length === 0) return;
-            if (!customerIdentity) {
-                showToast('Isi Identitas / No. Meja / Ciri Pelanggan dulu!', 'error');
-                document.getElementById('bar-customer-id-input').focus();
-                return;
-            }
-
-            initAudio();
-            const queueLabel = 'BAR-' + String(Math.floor(10 + Math.random() * 89));
-
-            const orderPayload = {
-                queueNumber: queueLabel,
-                customerNote: customerIdentity,
-                source: 'bar_direct',
-                kasirBilled: false, // Menunggu diinput kasir
-                items: state.barDirectCart.map(c => ({
-                    name: c.name,
-                    category: c.category,
-                    qty: c.qty,
-                    modifiers: [...c.modifiers]
-                })),
-                status: 'pending',
-                clientTimestamp: Date.now(),
-                createdAt: serverTimestamp()
-            };
-
-            closeDirectBarOrderModal();
-            showToast(`🟠 Order Langsung (${customerIdentity}) masuk racikan & terkirim ke Kasir!`, 'success');
-
-            try {
-                if (db && currentUser) {
-                    const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
-                    await addDoc(ordersCol, orderPayload);
-                } else {
-                    const localId = 'local_bar_' + Date.now();
-                    state.orders.push({ id: localId, ...orderPayload, createdAtMs: Date.now() });
-                    playKasirBillChime();
-                    renderAllViews();
-                }
-            } catch (err) {
-                console.error('Gagal mengirim order langsung bar:', err);
-                showToast('Gagal sinkronisasi ke cloud!', 'error');
+                const localOrder = { id: 'loc_' + Date.now(), ...orderData, createdAtMs: Date.now() };
+                state.knownIds.add(localOrder.id);
+                state.orders.push(localOrder);
+                persistLocalOrders();
+                playKasirToBarChime();
+                renderAll();
             }
         };
 
-        // ==================== PANEL KASIR: TAGIHAN MASUK DARI BAR ====================
-        function renderKasirBarBills() {
-            const unbilledBarOrders = state.orders
+        // ==================== KASIR: COLLAPSIBLE "TAGIHAN DARI BAR" ====================
+        function renderKasirBarAlert() {
+            const unbilled = state.orders
                 .filter(o => o.source === 'bar_direct' && o.kasirBilled === false)
                 .sort((a, b) => a.createdAtMs - b.createdAtMs);
 
-            const section = document.getElementById('kasir-bar-bills-section');
-            const list = document.getElementById('kasir-bar-bills-list');
-            const counter = document.getElementById('bar-bills-counter');
-            const navBadge = document.getElementById('kasir-unbilled-badge');
+            const banner = document.getElementById('kasir-bar-alert');
+            const title = document.getElementById('kasir-bar-alert-title');
+            const body = document.getElementById('kasir-bar-alert-body');
+            const minBtn = document.getElementById('btn-min-kasirBarAlert');
 
-            if (unbilledBarOrders.length === 0) {
-                section.classList.add('hidden');
-                navBadge.classList.add('hidden');
+            if (unbilled.length === 0) {
+                banner.classList.add('hidden');
                 return;
             }
 
-            section.classList.remove('hidden');
-            counter.textContent = `${unbilledBarOrders.length} Belum Diinput`;
-            navBadge.textContent = unbilledBarOrders.length;
-            navBadge.classList.remove('hidden');
+            banner.classList.remove('hidden');
+            title.textContent = `${unbilled.length} Tagihan dari Bar`;
+            minBtn.textContent = state.minimized.kasirBarAlert ? '+' : '−';
 
-            list.innerHTML = unbilledBarOrders.map(order => {
-                const timeStr = new Date(order.createdAtMs).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                const itemsText = (order.items || []).map(i => {
-                    const modStr = i.modifiers?.length ? ` (${i.modifiers.join(', ')})` : '';
-                    return `<span class="inline-block bg-slate-950/90 border border-orange-500/30 px-2 py-0.5 rounded-lg text-xs font-extrabold text-white mr-1 mb-1"><span class="text-orange-400 font-mono">${i.qty}x</span> ${i.name}${modStr}</span>`;
-                }).join('');
+            if (state.minimized.kasirBarAlert) {
+                body.classList.add('hidden');
+                return;
+            }
 
+            body.classList.remove('hidden');
+            body.innerHTML = unbilled.map(o => {
+                const drinksText = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
                 return `
-                    <div class="shrink-0 w-[275px] sm:w-[300px] bg-slate-900/95 border border-orange-500/60 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shadow-md">
+                    <div class="shrink-0 w-64 bg-slate-950 border border-orange-500/50 rounded-xl p-2.5 flex flex-col justify-between gap-2">
                         <div>
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
-                                <span class="px-2.5 py-0.5 rounded-lg bg-orange-500 text-slate-950 font-black text-xs sm:text-sm truncate">
-                                    ${order.customerNote || order.queueNumber}
-                                </span>
-                                <span class="font-mono text-[11px] font-bold text-orange-300 shrink-0">
-                                    ${timeStr}
-                                </span>
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="font-black text-xs text-orange-300 truncate">${o.note || o.queueNumber}</span>
+                                <span class="font-mono font-black text-xs text-amber-400 shrink-0">${formatRp(o.totalPrice)}</span>
                             </div>
-                            <div class="flex flex-wrap mt-1">
-                                ${itemsText}
-                            </div>
+                            <div class="text-xs text-slate-200 font-semibold mt-1 line-clamp-2">${drinksText}</div>
                         </div>
-                        <button onclick="markOrderKasirBilled('${order.id}', '${(order.customerNote || order.queueNumber).replace(/'/g, "\\'")}')" class="btn-tactile w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs tracking-wide shadow flex items-center justify-center gap-1.5 transition">
-                            <span>✓ Sudah Diinput Kasir / Lunas</span>
+                        <button onclick="confirmKasirBilled('${o.id}')" class="btn-tap w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">
+                            Lunas / Input ✓
                         </button>
                     </div>
                 `;
             }).join('');
         }
 
-        window.markOrderKasirBilled = async function(orderId, label) {
-            try {
-                if (db && currentUser) {
-                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, orderId);
-                    await updateDoc(orderRef, {
-                        kasirBilled: true,
-                        billedAtMs: Date.now()
-                    });
-                } else {
-                    const target = state.orders.find(o => o.id === orderId);
-                    if (target) {
-                        target.kasirBilled = true;
-                        renderAllViews();
-                    }
+        window.confirmKasirBilled = async function(id) {
+            if (db && currentUser) {
+                try {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, id);
+                    await updateDoc(ref, { kasirBilled: true });
+                } catch (e) {}
+            } else {
+                const target = state.orders.find(o => o.id === id);
+                if (target) {
+                    target.kasirBilled = true;
+                    persistLocalOrders();
+                    renderAll();
                 }
-                showToast(`✓ Tagihan "${label}" terverifikasi lunas di Kasir!`, 'success');
-            } catch (err) {
-                console.error('Gagal verifikasi tagihan kasir:', err);
-                showToast('Gagal memperbarui status tagihan', 'error');
             }
+            showToast('Tagihan dari Bar dikonfirmasi ✓');
         };
 
-        // ==================== BARISTA DISPLAY SYSTEM (KDS) & BATCH COUNTER ====================
-        function renderBaristaKDS() {
-            const pendingOrders = state.orders
+        // ==================== BARISTA VIEW: BATCH COUNTER & ORDER CARDS ====================
+        function renderBaristaView() {
+            const pending = state.orders
                 .filter(o => o.status === 'pending')
                 .sort((a, b) => a.createdAtMs - b.createdAtMs);
 
-            const completedOrders = state.orders
-                .filter(o => o.status === 'completed')
-                .sort((a, b) => (b.completedAtMs || b.createdAtMs) - (a.completedAtMs || a.createdAtMs));
-
-            // Update Badge Navigasi & Counter
-            const navBadge = document.getElementById('pending-badge-nav');
-            if (pendingOrders.length > 0) {
-                navBadge.textContent = pendingOrders.length;
+            const navBadge = document.getElementById('nav-bar-badge');
+            if (pending.length > 0) {
+                navBadge.textContent = pending.length;
                 navBadge.classList.remove('hidden');
             } else {
                 navBadge.classList.add('hidden');
             }
 
-            document.getElementById('kds-active-count').textContent = pendingOrders.length;
-            document.getElementById('header-done-count').textContent = completedOrders.length;
+            // 1. Collapsible Batch Counter
+            const batchBar = document.getElementById('barista-batch-bar');
+            const pillsBox = document.getElementById('batch-counter-pills');
+            const collapsedText = document.getElementById('batch-collapsed-text');
+            const minBtn = document.getElementById('btn-min-batchCounter');
 
-            // 1. Ringkasan Racik (Batch Counter) - menggabungkan order Kasir + Order Langsung Bar
-            renderBatchCounter(pendingOrders);
+            if (pending.length === 0) {
+                batchBar.classList.add('hidden');
+            } else {
+                batchBar.classList.remove('hidden');
+                const agg = {};
+                let totalCups = 0;
+                pending.forEach(o => {
+                    (o.items || []).forEach(i => {
+                        agg[i.name] = (agg[i.name] || 0) + i.qty;
+                        totalCups += i.qty;
+                    });
+                });
 
-            // 2. KDS Cards
-            const grid = document.getElementById('kds-cards-grid');
-            if (pendingOrders.length === 0) {
+                minBtn.textContent = state.minimized.batchCounter ? '+' : '−';
+                if (state.minimized.batchCounter) {
+                    pillsBox.classList.add('hidden');
+                    collapsedText.textContent = `: ${totalCups} Gelas Aktif`;
+                    collapsedText.classList.remove('hidden');
+                } else {
+                    pillsBox.classList.remove('hidden');
+                    collapsedText.classList.add('hidden');
+                    pillsBox.innerHTML = Object.entries(agg)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([name, count]) => `
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-extrabold text-white">
+                                <span class="text-amber-400 font-mono font-black">${count}x</span> ${name}
+                            </span>
+                        `).join('');
+                }
+            }
+
+            // 2. High-Contrast Order Cards
+            const grid = document.getElementById('barista-cards-grid');
+            if (pending.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full flex flex-col items-center justify-center py-16 text-center">
-                        <div class="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-3">
-                            <i data-lucide="check-check" class="w-8 h-8 text-emerald-400"></i>
-                        </div>
-                        <h3 class="font-black text-xl text-white">Semua Pesanan Selesai!</h3>
-                        <p class="text-sm text-slate-400 mt-1 max-w-sm">Layar Bar bersih. Pesanan dari Kasir akan muncul otomatis, atau klik "+ Order Langsung" jika pelanggan pesan di Bar.</p>
+                    <div class="col-span-full flex flex-col items-center justify-center py-20 text-center text-slate-500">
+                        <div class="text-3xl mb-2">✨</div>
+                        <div class="font-extrabold text-sm text-slate-300">Antrean Bar Kosong</div>
+                        <div class="text-xs mt-0.5">Order baru akan muncul otomatis di sini</div>
                     </div>
                 `;
-                lucide.createIcons();
-            } else {
-                grid.innerHTML = pendingOrders.map((order) => {
-                    const elapsedSec = Math.max(0, Math.floor((Date.now() - order.createdAtMs) / 1000));
-                    const timerInfo = getTimerTheme(elapsedSec);
-                    const isDirectBar = order.source === 'bar_direct';
+                return;
+            }
 
-                    // Badge Asal Order
-                    const sourceBadge = isDirectBar
-                        ? `<span class="px-2 py-0.5 rounded-md bg-orange-500 text-slate-950 font-black text-[10px] uppercase tracking-wider">LANGSUNG DI BAR</span>`
-                        : `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-[10px] uppercase tracking-wider">DARI KASIR</span>`;
+            grid.innerHTML = pending.map(o => {
+                const sec = Math.max(0, Math.floor((Date.now() - o.createdAtMs) / 1000));
+                const timerStyle = getTimerStyle(sec);
+                const isCardMin = !!state.minimized.cards[o.id];
+                const titleTag = o.note ? `${o.queueNumber} • ${o.note}` : o.queueNumber;
 
-                    // Status Pembayaran Kasir (untuk order langsung di bar)
-                    let kasirStatusBadge = '';
-                    if (isDirectBar) {
-                        kasirStatusBadge = order.kasirBilled
-                            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-[10px]">✓ Sudah Kasir</span>`
-                            : `<span class="px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-500/50 text-rose-200 font-black text-[10px] animate-pulse">⏳ Belum Diinput Kasir</span>`;
-                    }
-
-                    const itemsHtml = (order.items || []).map(item => {
-                        const modsHtml = (item.modifiers || []).map(mod => {
-                            let badgeClass = 'bg-slate-700 text-white';
-                            if (mod === 'Less Ice' || mod === 'Normal Ice') badgeClass = 'bg-sky-500 text-slate-950 font-black';
-                            else if (mod === 'Panas') badgeClass = 'bg-orange-500 text-slate-950 font-black';
-                            else if (mod === 'Tawar' || mod === 'Less Sugar') badgeClass = 'bg-rose-600 text-white font-black';
-                            return `<span class="px-2 py-0.5 rounded-md text-xs uppercase tracking-wide ${badgeClass}">${mod}</span>`;
-                        }).join('');
-
-                        return `
-                            <div class="py-2 border-b border-slate-800/80 last:border-b-0 flex items-start justify-between gap-2">
-                                <div class="flex items-start gap-2.5">
-                                    <span class="font-mono font-black text-xl text-amber-400 leading-none mt-0.5">${item.qty}x</span>
-                                    <div>
-                                        <div class="font-extrabold text-base text-white leading-snug">${item.name}</div>
-                                        ${modsHtml ? `<div class="flex flex-wrap gap-1 mt-1">${modsHtml}</div>` : ''}
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-
-                    return `
-                        <div class="bg-slate-900 rounded-3xl border-2 ${timerInfo.borderClass} flex flex-col justify-between overflow-hidden shadow-xl animate-slide-up">
-                            <div>
-                                <!-- Top Strip Asal Order & Status Kasir -->
-                                <div class="px-3.5 py-2 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-1.5 flex-wrap">
-                                    ${sourceBadge}
-                                    ${kasirStatusBadge}
-                                </div>
-
-                                <!-- Card Header: Nomor / Identitas Meja & Timer -->
-                                <div class="px-4 py-2.5 ${timerInfo.headerBg} flex items-center justify-between gap-2 border-b border-slate-800">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <span class="font-mono font-black text-xl text-white tracking-tight">${order.queueNumber}</span>
-                                        ${order.customerNote ? `<span class="px-2.5 py-0.5 rounded-lg bg-slate-950/90 border border-slate-700 text-amber-300 font-extrabold text-xs truncate">${order.customerNote}</span>` : ''}
-                                    </div>
-                                    <div class="kds-timer font-mono font-black text-xs sm:text-sm px-2.5 py-1 rounded-xl ${timerInfo.timerBadge}" data-created="${order.createdAtMs}">
-                                        ${formatDuration(elapsedSec)}
-                                    </div>
-                                </div>
-
-                                <!-- Daftar Minuman -->
-                                <div class="p-3.5">
-                                    ${itemsHtml}
-                                </div>
-                            </div>
-
-                            <!-- Aksi 1-Tap SELESAI SAJIKAN -->
-                            <div class="p-3 pt-0">
-                                <button onclick="completeOrder('${order.id}', '${(order.customerNote || order.queueNumber).replace(/'/g, "\\'")}')" class="btn-tactile w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition">
-                                    <i data-lucide="check-circle" class="w-5 h-5 stroke-[2.5]"></i>
-                                    <span>SELESAI SAJIKAN</span>
+                return `
+                    <div class="bg-slate-900 rounded-2xl border-2 ${timerStyle.border} flex flex-col justify-between overflow-hidden shadow-lg animate-slide-up">
+                        <!-- Card Header -->
+                        <div class="px-3.5 py-2.5 ${timerStyle.header} flex items-center justify-between gap-2">
+                            <div class="font-black text-sm text-white truncate">${titleTag}</div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="kds-live-timer font-mono font-black text-xs px-2 py-0.5 rounded-md ${timerStyle.badge}" data-ts="${o.createdAtMs}">
+                                    ${formatTimer(sec)}
+                                </span>
+                                <button onclick="toggleCardMinimize('${o.id}')" class="w-6 h-6 rounded-md bg-slate-950/60 text-slate-300 font-black text-xs flex items-center justify-center">
+                                    ${isCardMin ? '+' : '−'}
                                 </button>
                             </div>
                         </div>
-                    `;
-                }).join('');
-                lucide.createIcons();
-            }
 
-            // 3. Render Drawer Riwayat Selesai
-            renderHistoryDrawer(completedOrders);
-        }
-
-        function renderBatchCounter(pendingOrders) {
-            const container = document.getElementById('batch-counter-list');
-            const batchMap = {};
-
-            pendingOrders.forEach(order => {
-                (order.items || []).forEach(item => {
-                    const mods = (item.modifiers || []).filter(m => ['Panas', 'Less Ice', 'Tawar'].includes(m));
-                    const key = mods.length > 0 ? `${item.name} (${mods.join(', ')})` : item.name;
-                    batchMap[key] = (batchMap[key] || 0) + item.qty;
-                });
-            });
-
-            const sortedBatches = Object.entries(batchMap).sort((a, b) => b[1] - a[1]);
-
-            if (sortedBatches.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400 font-medium">Tidak ada antrean racikan saat ini</span>`;
-                return;
-            }
-
-            container.innerHTML = sortedBatches.map(([name, total]) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950 border border-indigo-500/40 text-xs font-extrabold text-white shadow-sm">
-                    <span class="text-amber-400 font-mono font-black text-sm">${total}x</span>
-                    <span>${name}</span>
-                </span>
-            `).join('');
-        }
-
-        function renderHistoryDrawer(completedOrders) {
-            const list = document.getElementById('history-list');
-            if (completedOrders.length === 0) {
-                list.innerHTML = `<p class="text-center text-sm text-slate-500 py-10">Belum ada pesanan yang diselesaikan hari ini.</p>`;
-                return;
-            }
-
-            list.innerHTML = completedOrders.slice(0, 40).map(order => {
-                const isDirectBar = order.source === 'bar_direct';
-                const timeStr = new Date(order.completedAtMs || order.createdAtMs).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                const summary = (order.items || []).map(i => `${i.qty}x ${i.name}${i.modifiers?.length ? ` (${i.modifiers.join(', ')})` : ''}`).join(' • ');
-                
-                return `
-                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
-                        <div class="min-w-0 space-y-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-mono font-black text-sm text-emerald-400">${order.queueNumber}</span>
-                                ${order.customerNote ? `<span class="text-xs font-bold text-amber-300 bg-slate-800 px-2 py-0.5 rounded">${order.customerNote}</span>` : ''}
-                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isDirectBar ? 'bg-orange-500/20 text-orange-300' : 'bg-sky-500/20 text-sky-300'}">
-                                    ${isDirectBar ? 'Order Bar' : 'Order Kasir'}
-                                </span>
-                                <span class="text-[11px] font-mono text-slate-500">${timeStr}</span>
+                        <!-- Card Body (Collapsible per card) -->
+                        ${isCardMin ? '' : `
+                            <div class="p-3.5 space-y-2 flex-1">
+                                ${(o.items || []).map(i => `
+                                    <div class="flex items-baseline gap-2.5">
+                                        <span class="font-mono font-black text-xl text-amber-400">${i.qty}x</span>
+                                        <span class="font-extrabold text-base text-white leading-tight">${i.name}</span>
+                                    </div>
+                                `).join('')}
                             </div>
-                            <p class="text-xs text-slate-300">${summary}</p>
-                        </div>
-                        <button onclick="undoCompleteOrder('${order.id}')" class="btn-tactile shrink-0 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 text-xs font-bold transition">
-                            Kembalikan
-                        </button>
+
+                            <div class="p-3 pt-0">
+                                <button onclick="completeBarOrder('${o.id}')" class="btn-tap w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm tracking-wide shadow">
+                                    SELESAI ✓
+                                </button>
+                            </div>
+                        `}
                     </div>
                 `;
             }).join('');
         }
 
-        // ==================== AKSI SELESAI SAJIKAN + UNDO ====================
-        window.completeOrder = async function(orderId, label) {
-            try {
-                if (db && currentUser) {
-                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, orderId);
-                    await updateDoc(orderRef, {
-                        status: 'completed',
-                        completedAtMs: Date.now()
-                    });
-                } else {
-                    const target = state.orders.find(o => o.id === orderId);
-                    if (target) {
-                        target.status = 'completed';
-                        target.completedAtMs = Date.now();
-                        renderAllViews();
-                    }
-                }
-
-                showUndoToast(`Pesanan "${label}" selesai disajikan!`, orderId);
-            } catch (err) {
-                console.error('Error completing order:', err);
-                showToast('Gagal menyelesaikan pesanan', 'error');
-            }
-        };
-
-        window.undoCompleteOrder = async function(orderId) {
-            try {
-                if (db && currentUser) {
-                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, orderId);
-                    await updateDoc(orderRef, {
-                        status: 'pending'
-                    });
-                } else {
-                    const target = state.orders.find(o => o.id === orderId);
-                    if (target) {
-                        target.status = 'pending';
-                        renderAllViews();
-                    }
-                }
-                showToast('Pesanan dikembalikan ke antrean Bar!', 'info');
-            } catch (err) {
-                console.error('Error undo order:', err);
-            }
-        };
-
-        // ==================== LIVE TIMER REAL-TIME (>3 MENIT KUNING, >5 MENIT MERAH) ====================
-        function getTimerTheme(seconds) {
-            if (seconds < 180) {
-                // Hijau (< 3 menit)
-                return {
-                    borderClass: 'border-emerald-500/40',
-                    headerBg: 'bg-emerald-950/30',
-                    timerBadge: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                };
-            } else if (seconds < 300) {
-                // Kuning (3 - 5 menit)
-                return {
-                    borderClass: 'border-amber-500/80',
-                    headerBg: 'bg-amber-950/45',
-                    timerBadge: 'bg-amber-500 text-slate-950'
-                };
+        function getTimerStyle(sec) {
+            if (sec < 120) {
+                return { border: 'border-slate-800', header: 'bg-slate-800/70', badge: 'bg-slate-950 text-slate-300' };
+            } else if (sec < 240) {
+                return { border: 'border-amber-500/80', header: 'bg-amber-950/50', badge: 'bg-amber-400 text-slate-950' };
             } else {
-                // Merah (> 5 menit)
-                return {
-                    borderClass: 'border-rose-500 animate-pulse-fast',
-                    headerBg: 'bg-rose-950/65',
-                    timerBadge: 'bg-rose-600 text-white'
-                };
+                return { border: 'border-rose-500', header: 'bg-rose-950/60', badge: 'bg-rose-600 text-white' };
             }
         }
 
-        function formatDuration(sec) {
+        function formatTimer(sec) {
             const m = Math.floor(sec / 60);
             const s = sec % 60;
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
         setInterval(() => {
-            const timerEls = document.querySelectorAll('.kds-timer');
-            if (timerEls.length === 0) return;
-
-            timerEls.forEach(el => {
-                const created = parseInt(el.getAttribute('data-created'), 10);
-                if (!created) return;
-                const elapsed = Math.max(0, Math.floor((Date.now() - created) / 1000));
-                el.textContent = formatDuration(elapsed);
-
-                if (elapsed === 180 || elapsed === 300) {
-                    renderBaristaKDS();
-                }
+            document.querySelectorAll('.kds-live-timer').forEach(el => {
+                const ts = parseInt(el.getAttribute('data-ts'), 10);
+                if (!ts) return;
+                const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+                el.textContent = formatTimer(sec);
+                if (sec === 120 || sec === 240) renderBaristaView();
             });
         }, 1000);
 
-        // ==================== KODE RUANGAN & KELOLA MENU KUSTOM ====================
-        window.openRoomModal = function() {
-            document.getElementById('room-code-input').value = state.roomCode;
-            const modal = document.getElementById('room-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        window.closeRoomModal = function() {
-            const modal = document.getElementById('room-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        window.saveRoomCode = function() {
-            const raw = document.getElementById('room-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '');
-            if (!raw) {
-                showToast('Kode ruangan tidak boleh kosong', 'error');
-                return;
+        window.completeBarOrder = async function(id) {
+            if (db && currentUser) {
+                try {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, id);
+                    await updateDoc(ref, { status: 'completed', completedAtMs: Date.now() });
+                } catch (e) {}
+            } else {
+                const target = state.orders.find(o => o.id === id);
+                if (target) {
+                    target.status = 'completed';
+                    target.completedAtMs = Date.now();
+                    persistLocalOrders();
+                    renderAll();
+                }
             }
-            state.roomCode = raw;
-            localStorage.setItem('kilatbar_room', raw);
-            document.getElementById('display-room-code').textContent = raw;
-            closeRoomModal();
-            subscribeToRoom(raw);
-            showToast(`Terhubung ke ruangan ${raw}`, 'success');
         };
 
-        window.toggleHistoryDrawer = function() {
-            const drawer = document.getElementById('history-drawer');
-            drawer.classList.toggle('hidden');
-        };
-
-        window.openMenuModal = function() {
-            resetMenuForm();
-            renderManageMenuList();
-            const modal = document.getElementById('menu-modal');
+        // ==================== BARISTA DIRECT ORDER MODAL ====================
+        window.openDirectOrderModal = function() {
+            unlockAudio();
+            state.directCart = {};
+            state.directChips = [];
+            document.getElementById('direct-customer-input').value = '';
+            renderDirectModal();
+            const modal = document.getElementById('direct-order-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         };
 
-        window.closeMenuModal = function() {
-            const modal = document.getElementById('menu-modal');
+        window.closeDirectOrderModal = function() {
+            const modal = document.getElementById('direct-order-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         };
 
-        function renderManageMenuList() {
-            const container = document.getElementById('manage-menu-list');
-            if (!container) return;
+        window.toggleDirectNoteChip = function(chip) {
+            const idx = state.directChips.indexOf(chip);
+            if (idx > -1) state.directChips.splice(idx, 1);
+            else state.directChips.push(chip);
+            renderDirectModal();
+        };
 
-            container.innerHTML = state.menuItems.map(item => {
-                const style = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Teh'];
+        window.incDirectItem = function(id) {
+            state.directCart[id] = (state.directCart[id] || 0) + 1;
+            renderDirectModal();
+        };
+
+        window.decDirectItem = function(id, e) {
+            if (e) e.stopPropagation();
+            if (!state.directCart[id]) return;
+            state.directCart[id] -= 1;
+            if (state.directCart[id] <= 0) delete state.directCart[id];
+            renderDirectModal();
+        };
+
+        document.getElementById('direct-customer-input').addEventListener('input', validateDirectBtn);
+
+        function validateDirectBtn() {
+            const totalQty = Object.values(state.directCart).reduce((a, b) => a + b, 0);
+            const cust = document.getElementById('direct-customer-input').value.trim();
+            document.getElementById('btn-submit-direct').disabled = totalQty === 0 || cust.length === 0;
+        }
+
+        function renderDirectModal() {
+            const grid = document.getElementById('direct-drink-grid');
+            grid.innerHTML = state.menu.map(item => {
+                const qty = state.directCart[item.id] || 0;
                 return `
-                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-3 h-3 rounded-full shrink-0 ${style.dot}"></span>
-                            <div class="min-w-0">
-                                <div class="font-bold text-sm text-white truncate">${item.name}</div>
-                                <div class="text-[11px] text-slate-400">${item.category}</div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="editMenuItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold">Edit</button>
-                            <button onclick="deleteMenuItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
-                        </div>
+                    <div onclick="incDirectItem('${item.id}')" class="btn-tap relative cursor-pointer rounded-xl border p-2.5 min-h-[72px] flex flex-col justify-between ${
+                        qty > 0 ? 'bg-slate-800 border-amber-400' : 'bg-slate-950 border-slate-800'
+                    }">
+                        ${qty > 0 ? `
+                            <button type="button" onclick="decDirectItem('${item.id}', event)" class="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-rose-600 text-white font-black text-xs flex items-center justify-center">−</button>
+                            <span class="absolute -top-1.5 -right-1.5 min-w-[24px] h-6 px-1 rounded-full bg-amber-400 text-slate-950 font-mono font-black text-xs flex items-center justify-center">${qty}</span>
+                        ` : ''}
+                        <div class="font-extrabold text-xs text-white leading-tight">${item.name}</div>
+                        <div class="font-mono text-[11px] text-slate-400 mt-1">${formatRp(item.price)}</div>
                     </div>
                 `;
             }).join('');
+
+            document.querySelectorAll('.direct-chip').forEach(btn => {
+                const label = btn.textContent.trim();
+                if (state.directChips.includes(label)) btn.classList.add('ring-2', 'ring-amber-400');
+                else btn.classList.remove('ring-2', 'ring-amber-400');
+            });
+
+            let totalQty = 0;
+            let totalPrice = 0;
+            Object.entries(state.directCart).forEach(([id, qty]) => {
+                const m = state.menu.find(x => x.id === id);
+                if (m) {
+                    totalQty += qty;
+                    totalPrice += m.price * qty;
+                }
+            });
+
+            document.getElementById('direct-count').textContent = totalQty;
+            document.getElementById('direct-total').textContent = formatRp(totalPrice);
+            validateDirectBtn();
         }
 
-        window.handleSaveMenuItem = async function(e) {
-            e.preventDefault();
-            const editId = document.getElementById('edit-menu-id').value;
-            const name = document.getElementById('menu-name-input').value.trim();
-            const category = document.getElementById('menu-category-input').value;
+        window.submitDirectBarOrder = async function() {
+            const cust = document.getElementById('direct-customer-input').value.trim();
+            if (!cust) return;
 
-            if (!name) return;
-
-            if (editId) {
-                const idx = state.menuItems.findIndex(m => m.id === editId);
-                if (idx !== -1) {
-                    state.menuItems[idx] = { ...state.menuItems[idx], name, category };
+            const items = [];
+            let totalPrice = 0;
+            Object.entries(state.directCart).forEach(([id, qty]) => {
+                const m = state.menu.find(x => x.id === id);
+                if (m && qty > 0) {
+                    items.push({ name: m.name, qty, price: m.price });
+                    totalPrice += m.price * qty;
                 }
-                showToast(`Menu "${name}" diperbarui`, 'success');
-            } else {
-                state.menuItems.push({
-                    id: 'custom_' + Date.now(),
-                    name,
-                    category
-                });
-                showToast(`Menu "${name}" ditambahkan`, 'success');
-            }
+            });
+            if (items.length === 0) return;
 
-            resetMenuForm();
-            await persistMenuChanges();
-        };
+            const noteStr = [cust, ...state.directChips].join(' • ');
+            const orderData = {
+                queueNumber: 'BAR',
+                note: noteStr,
+                items,
+                totalPrice,
+                source: 'bar_direct',
+                kasirBilled: false,
+                status: 'pending',
+                clientTs: Date.now()
+            };
 
-        window.editMenuItem = function(id) {
-            const item = state.menuItems.find(m => m.id === id);
-            if (!item) return;
-            document.getElementById('edit-menu-id').value = item.id;
-            document.getElementById('menu-name-input').value = item.name;
-            document.getElementById('menu-category-input').value = item.category;
-            document.getElementById('menu-submit-btn').textContent = 'Simpan';
-            document.getElementById('menu-cancel-edit-btn').classList.remove('hidden');
-        };
-
-        window.resetMenuForm = function() {
-            document.getElementById('edit-menu-id').value = '';
-            document.getElementById('menu-name-input').value = '';
-            document.getElementById('menu-category-input').value = 'Teh';
-            document.getElementById('menu-submit-btn').textContent = '+ Tambah';
-            document.getElementById('menu-cancel-edit-btn').classList.add('hidden');
-        };
-
-        window.deleteMenuItem = async function(id) {
-            state.menuItems = state.menuItems.filter(m => m.id !== id);
-            await persistMenuChanges();
-            showToast('Item minuman dihapus', 'info');
-        };
-
-        window.resetDefaultMenu = async function() {
-            state.menuItems = [...DEFAULT_MENU];
-            await persistMenuChanges();
-            showToast('Menu dikembalikan ke 12 menu standar', 'success');
-        };
-
-        async function persistMenuChanges() {
-            localStorage.setItem('kilatbar_menu', JSON.stringify(state.menuItems));
-            renderMenuGrid();
-            renderBarDirectMenuGrid();
-            renderManageMenuList();
+            closeDirectOrderModal();
+            showToast('Order langsung dikirim ke Bar & Kasir ⚡');
 
             if (db && currentUser) {
                 try {
-                    const menuDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'room_menus', state.roomCode);
-                    await setDoc(menuDocRef, { items: state.menuItems, updatedAt: Date.now() });
-                } catch (err) {
-                    console.error('Gagal menyimpan menu ke Firestore:', err);
-                }
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
+                    await addDoc(colRef, { ...orderData, createdAt: serverTimestamp() });
+                } catch (e) {}
+            } else {
+                const localOrder = { id: 'bar_' + Date.now(), ...orderData, createdAtMs: Date.now() };
+                state.knownIds.add(localOrder.id);
+                state.orders.push(localOrder);
+                persistLocalOrders();
+                playBarToKasirChime();
+                renderAll();
+            }
+        };
+
+        // ==================== SETTINGS DRAWER & MENU CRUD ====================
+        window.toggleSettingsDrawer = function() {
+            const drawer = document.getElementById('settings-drawer');
+            const isHidden = drawer.classList.contains('hidden');
+            if (isHidden) {
+                document.getElementById('settings-room-input').value = state.roomCode;
+                updateSoundUI();
+                renderSettingsMenuList();
+                const doneCount = state.orders.filter(o => o.status === 'completed').length;
+                document.getElementById('settings-history-count').textContent = doneCount;
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.add('hidden');
+            }
+        };
+
+        window.applyRoomCode = function() {
+            const clean = document.getElementById('settings-room-input').value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '');
+            if (!clean) return;
+            state.roomCode = clean;
+            localStorage.setItem('kilatbar_room', clean);
+            document.getElementById('header-room-code').textContent = clean;
+            subscribeRoom(clean);
+            showToast(`Ruangan aktif: ${clean}`);
+        };
+
+        function renderSettingsMenuList() {
+            const box = document.getElementById('settings-menu-list');
+            box.innerHTML = state.menu.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-white truncate">${item.name}</div>
+                        <div class="font-mono text-[11px] text-slate-400">${formatRp(item.price)}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="editMenuItem('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-400 text-xs font-bold">Edit</button>
+                        <button type="button" onclick="deleteMenuItem('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-rose-400 text-xs font-bold">Hapus</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.saveMenuForm = async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('menu-edit-id').value;
+            const name = document.getElementById('menu-name-input').value.trim();
+            const price = parseInt(document.getElementById('menu-price-input').value, 10) || 0;
+            if (!name) return;
+
+            if (editId) {
+                const idx = state.menu.findIndex(m => m.id === editId);
+                if (idx !== -1) state.menu[idx] = { id: editId, name, price };
+            } else {
+                state.menu.push({ id: 'm_' + Date.now(), name, price });
+            }
+
+            cancelEditMenu();
+            await syncMenuChanges();
+            showToast('Daftar menu diperbarui');
+        };
+
+        window.editMenuItem = function(id) {
+            const item = state.menu.find(m => m.id === id);
+            if (!item) return;
+            document.getElementById('menu-edit-id').value = item.id;
+            document.getElementById('menu-name-input').value = item.name;
+            document.getElementById('menu-price-input').value = item.price;
+            document.getElementById('menu-form-submit').textContent = 'Simpan Perubahan';
+            document.getElementById('menu-form-cancel').classList.remove('hidden');
+        };
+
+        window.cancelEditMenu = function() {
+            document.getElementById('menu-edit-id').value = '';
+            document.getElementById('menu-name-input').value = '';
+            document.getElementById('menu-price-input').value = '';
+            document.getElementById('menu-form-submit').textContent = '+ Tambah Minuman';
+            document.getElementById('menu-form-cancel').classList.add('hidden');
+        };
+
+        window.deleteMenuItem = async function(id) {
+            state.menu = state.menu.filter(m => m.id !== id);
+            await syncMenuChanges();
+        };
+
+        window.resetDefaultMenu = async function() {
+            state.menu = [...DEFAULT_MENU];
+            await syncMenuChanges();
+            showToast('Menu dikembalikan ke standar');
+        };
+
+        async function syncMenuChanges() {
+            localStorage.setItem('kilatbar_menu', JSON.stringify(state.menu));
+            renderSettingsMenuList();
+            renderAll();
+
+            if (localChannel) {
+                localChannel.postMessage({ type: 'SYNC_MENU', menu: state.menu });
+            }
+            if (db && currentUser) {
+                try {
+                    const menuRef = doc(db, 'artifacts', appId, 'public', 'data', 'menus', state.roomCode);
+                    await setDoc(menuRef, { items: state.menu });
+                } catch (e) {}
             }
         }
 
-        // ==================== NOTIFIKASI TOAST & UNDO ====================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bgClass = 'bg-slate-800 border-slate-700 text-white';
-            if (type === 'success') bgClass = 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200';
-            if (type === 'error') bgClass = 'bg-rose-950/95 border-rose-500/60 text-rose-200';
+        window.clearCompletedHistory = async function() {
+            const completed = state.orders.filter(o => o.status === 'completed');
+            if (completed.length === 0) return;
 
-            toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-extrabold flex items-center gap-2 animate-slide-up ${bgClass}`;
-            toast.innerHTML = `<span>${message}</span>`;
-            container.appendChild(toast);
+            if (db && currentUser) {
+                for (const o of completed) {
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, o.id));
+                    } catch (e) {}
+                }
+            } else {
+                state.orders = state.orders.filter(o => o.status !== 'completed');
+                persistLocalOrders();
+                renderAll();
+            }
+            document.getElementById('settings-history-count').textContent = '0';
+            showToast('Riwayat selesai dibersihkan');
+        };
 
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.2s ease';
-                setTimeout(() => toast.remove(), 200);
-            }, 2500);
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            el.className = 'px-4 py-2 rounded-full bg-slate-800 border border-slate-700 text-xs font-extrabold text-white shadow-xl animate-slide-up';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 2200);
         }
 
-        function showUndoToast(message, orderId) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = 'pointer-events-auto w-full px-4 py-3 rounded-2xl bg-slate-900 border-2 border-emerald-500/60 shadow-2xl text-xs font-extrabold text-white flex items-center justify-between gap-3 animate-slide-up';
-            toast.innerHTML = `
-                <span class="flex items-center gap-2 text-emerald-300">
-                    ✓ ${message}
-                </span>
-                <button id="undo-btn-${orderId}" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider transition">
-                    Undo (5d)
-                </button>
-            `;
-            container.appendChild(toast);
-
-            const undoBtn = document.getElementById(`undo-btn-${orderId}`);
-            undoBtn.onclick = () => {
-                undoCompleteOrder(orderId);
-                toast.remove();
-            };
-
-            setTimeout(() => {
-                if (toast.parentNode) {
-                    toast.style.opacity = '0';
-                    toast.style.transition = 'opacity 0.2s ease';
-                    setTimeout(() => toast.remove(), 200);
-                }
-            }, 5000);
+        function renderAll() {
+            renderKasirBarAlert();
+            renderKasirDrinks();
+            renderKasirCheckoutBar();
+            renderBaristaView();
         }
 
-        // ==================== KEYBOARD SHORTCUTS (PC KASIR) ====================
-        document.addEventListener('keydown', (e) => {
-            const activeTag = document.activeElement?.tagName;
-            const isModalOpen = !document.getElementById('room-modal').classList.contains('hidden') || 
-                                !document.getElementById('menu-modal').classList.contains('hidden') ||
-                                !document.getElementById('direct-bar-modal').classList.contains('hidden');
-            
-            if (isModalOpen) return;
-
-            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
-                if (e.key === 'Enter' && state.cart.length > 0) {
-                    e.preventDefault();
-                    submitOrderToBar();
-                }
-                return;
-            }
-
-            if (state.mode === 'barista') return;
-
-            if (e.key >= '1' && e.key <= '9') {
-                const idx = parseInt(e.key, 10) - 1;
-                const filtered = state.selectedCategory === 'Semua' 
-                    ? state.menuItems 
-                    : state.menuItems.filter(item => item.category === state.selectedCategory);
-                if (filtered[idx]) {
-                    e.preventDefault();
-                    addToCart(filtered[idx].id);
-                }
-            } else if (e.key === 'Enter' && state.cart.length > 0) {
-                e.preventDefault();
-                submitOrderToBar();
-            }
-        });
-
-        // ==================== BOOTSTRAP APLIKASI ====================
+        // Bootstrap
         window.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('display-room-code').textContent = state.roomCode;
-            updateQueueDisplay();
+            document.getElementById('header-room-code').textContent = state.roomCode;
             setMode(state.mode);
-            renderCategoryTabs();
-            renderMenuGrid();
-            renderCart();
-            renderAllViews();
-            lucide.createIcons();
-            initFirebase();
+            renderAll();
+            initSync();
         });
     </script>
 </body>
