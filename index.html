@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KilatBar — Order Minuman Real-Time Kasir & Barista</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .btn-tap {
+            transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+            user-select: none;
+        }
+        .btn-tap:active {
+            transform: scale(0.96);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.18s ease-out forwards;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-[100dvh] flex flex-col overflow-hidden select-none">
+
+    <!-- ==================== 1. ULTRA-SLIM TOP HEADER ==================== -->
+    <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Left: Brand + Room Code Badge + Live Presence Badges -->
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm shadow">⚡</span>
+                <span class="hidden md:inline font-black text-base tracking-tight text-white">Kilat<span class="text-amber-400">Bar</span></span>
+            </div>
+
+            <!-- Room Code Pill -->
+            <button onclick="toggleSettingsDrawer()" title="Kode Ruangan & Pengaturan" class="btn-tap flex items-center gap-1 px-2 py-1 rounded-full bg-slate-950 border border-slate-800 hover:border-slate-700 text-[11px] sm:text-xs font-mono font-bold text-slate-300 shrink-0">
+                <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="header-room-code">BAR-01</span>
+            </button>
+
+            <!-- Compact Live Presence Pill -->
+            <div class="relative flex items-center shrink-0">
+                <button onclick="togglePresencePopover(event)" id="badge-presence-summary" title="Status Kasir & Barista (Ketuk untuk detail)" class="btn-tap flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950 border border-slate-800 hover:border-slate-700 text-[11px] font-extrabold transition shrink-0">
+                    <span class="flex items-center gap-1" id="wrap-presence-kasir">
+                        <span id="dot-presence-kasir" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                        <span id="text-presence-kasir" class="text-slate-400">K</span>
+                    </span>
+                    <span class="text-slate-700 text-[10px]">•</span>
+                    <span class="flex items-center gap-1" id="wrap-presence-barista">
+                        <span id="dot-presence-barista" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                        <span id="text-presence-barista" class="text-slate-400">B</span>
+                    </span>
+                </button>
+
+                <!-- Connected Devices Popover -->
+                <div id="presence-popover" class="hidden fixed sm:absolute top-12 sm:top-full left-3 sm:left-0 sm:mt-2 w-[calc(100vw-24px)] sm:w-72 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3 z-50 animate-slide-up">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+                        <span class="text-xs font-black text-white">Perangkat Aktif (<span id="presence-room-label">BAR-01</span>)</span>
+                        <button onclick="closePresencePopover()" class="text-xs font-bold text-slate-400 hover:text-white px-1.5 py-0.5 rounded-lg bg-slate-800">✕</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 mb-2">
+                        <div id="popover-status-kasir" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-extrabold text-slate-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            <span>Kasir Offline</span>
+                        </div>
+                        <div id="popover-status-barista" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-extrabold text-slate-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            <span>Barista Offline</span>
+                        </div>
+                    </div>
+                    <div id="presence-device-list" class="max-h-56 overflow-y-auto space-y-1.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                    <div class="pt-2 mt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                        <span>Update otomatis tiap 5 detik</span>
+                        <button onclick="closePresencePopover(); toggleSettingsDrawer();" class="text-amber-400 font-bold hover:underline">Ubah Nama</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Segmented Mode Switcher + Settings Button -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <div class="bg-slate-950 p-0.5 rounded-xl border border-slate-800 flex items-center">
+                <button onclick="setMode('kasir')" id="mode-btn-kasir" class="btn-tap px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400">Kasir</button>
+                <button onclick="setMode('barista')" id="mode-btn-barista" class="btn-tap px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400">Barista</button>
+                <button onclick="setMode('split')" id="mode-btn-split" class="btn-tap hidden sm:inline-block px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400">Split</button>
+            </div>
+            <button onclick="toggleSettingsDrawer()" title="Pengaturan & Kelola Menu" class="btn-tap w-8 h-8 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 flex items-center justify-center text-sm text-slate-300">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== 2. MAIN WORKSPACE ==================== -->
+    <main id="workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <!-- ==================== PANEL A: KASIR (QUICK POS) ==================== -->
+        <section id="panel-kasir" class="flex-1 flex flex-col overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-950">
+
+            <!-- Collapsible Direct-Bar Billing Alert Banner (Auto-hidden when 0 unbilled) -->
+            <div id="kasir-bar-alert-wrap" class="hidden shrink-0 px-3 pt-2.5">
+                <div class="bg-orange-950/60 border border-orange-500/50 rounded-2xl overflow-hidden shadow-lg">
+                    <div class="px-3 py-2 bg-orange-500/15 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full bg-orange-400 animate-ping shrink-0"></span>
+                            <span class="text-xs font-black text-orange-300 truncate">
+                                Tagihan Masuk dari Bar (<span id="kasir-bar-alert-count">0</span>)
+                            </span>
+                        </div>
+                        <button onclick="toggleSectionMinimize('kasirBarAlert')" id="btn-min-kasirBarAlert" class="btn-tap w-6 h-6 rounded-lg bg-slate-900/80 border border-orange-500/30 text-orange-300 font-black text-xs flex items-center justify-center shrink-0">
+                            −
+                        </button>
+                    </div>
+                    <div id="kasir-bar-alert-body" class="p-2.5 space-y-2 max-h-44 overflow-y-auto">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Grid -->
+            <div class="flex-1 overflow-y-auto p-3">
+                <div id="kasir-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 pb-4">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Floating Bottom Checkout Bar (Hidden when cart is empty) -->
+            <div id="kasir-checkout-bar" class="hidden shrink-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 p-3 space-y-2.5 shadow-2xl z-20 animate-slide-up">
+                <!-- Collapsible Notes & Quick Chips -->
+                <div id="kasir-notes-panel" class="hidden space-y-2 pb-1">
+                    <div class="flex flex-wrap gap-1.5" id="kasir-quick-chips">
+                        <!-- Rendered via JS -->
+                    </div>
+                    <input type="text" id="kasir-note-input" maxlength="60" placeholder="Nama / Meja / Ciri pelanggan (opsional)..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 outline-none">
+                </div>
+
+                <!-- Action Row -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button onclick="clearKasirCart()" title="Kosongkan Keranjang" class="btn-tap px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 text-xs font-extrabold shrink-0">
+                            Reset
+                        </button>
+                        <button onclick="toggleKasirNotes()" id="btn-toggle-kasir-notes" class="btn-tap px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-extrabold shrink-0">
+                            + Catatan
+                        </button>
+                        <div class="min-w-0 pl-1">
+                            <div class="text-[11px] font-bold text-slate-400 truncate"><span id="kasir-total-qty" class="text-white font-black">0</span> Gelas</div>
+                            <div id="kasir-total-price" class="font-mono font-black text-sm text-amber-400 truncate">Rp 0</div>
+                        </div>
+                    </div>
+
+                    <button onclick="submitKasirOrder()" class="btn-tap px-4 sm:px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-amber-500/20 shrink-0">
+                        KIRIM KE BAR ⚡
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PANEL B: BARISTA (KDS & DIRECT BAR ORDER) ==================== -->
+        <section id="panel-barista" class="flex-1 flex flex-col overflow-hidden bg-slate-950 relative">
+
+            <!-- Collapsible Batch Counter (Auto-hidden when 0 active orders) -->
+            <div id="barista-batch-wrap" class="hidden shrink-0 px-3 pt-2.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="px-3 py-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-xs font-black text-amber-400">🥤 Ringkasan Racik</span>
+                            <span id="batch-summary-pill" class="text-[11px] font-bold text-slate-400 truncate">0 Gelas Aktif</span>
+                        </div>
+                        <button onclick="toggleSectionMinimize('batchCounter')" id="btn-min-batchCounter" class="btn-tap w-6 h-6 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-black text-xs flex items-center justify-center shrink-0">
+                            −
+                        </button>
+                    </div>
+                    <div id="barista-batch-body" class="px-3 pb-2.5 flex flex-wrap gap-1.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Queue Grid -->
+            <div class="flex-1 overflow-y-auto p-3 pb-20">
+                <div id="barista-empty-state" class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-2xl mb-3">🧊</div>
+                    <p class="text-sm font-extrabold text-slate-300">Belum Ada Antrean Minuman</p>
+                    <p class="text-xs text-slate-500 mt-1 max-w-xs">Pesanan dari Kasir akan langsung muncul di sini disertai bunyi bel.</p>
+                </div>
+
+                <div id="barista-orders-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Floating Bottom Action for Direct Customer at Bar -->
+            <div class="absolute bottom-3 left-3 right-3 flex justify-center pointer-events-none z-20">
+                <button onclick="openDirectOrderModal()" class="pointer-events-auto btn-tap px-4 py-3 rounded-2xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-orange-500/25 flex items-center gap-2">
+                    <span>+ Order Langsung</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-slate-950/20 text-[10px] font-extrabold">→ KASIR</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 3. SETTINGS & MENU MANAGEMENT DRAWER ==================== -->
+    <div id="settings-drawer" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex justify-end">
+        <div class="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col shadow-2xl animate-slide-up">
+            <!-- Drawer Header -->
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <span class="font-black text-sm text-white">⚙️ Pengaturan & Kelola Menu</span>
+                <button onclick="toggleSettingsDrawer()" class="btn-tap w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- Drawer Body -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-5">
+                <!-- Kode Ruangan & Nama Perangkat -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Kode Ruangan (Sinkronisasi)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="settings-room-input" maxlength="16" class="flex-1 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 font-mono font-black text-base text-amber-400 uppercase outline-none">
+                            <button onclick="applyRoomCode()" class="btn-tap px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">Simpan</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Samakan kode ruangan ini di perangkat Kasir & Barista.</p>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-800/80 space-y-1.5">
+                        <label class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Nama Perangkat (Opsional)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="settings-device-name-input" maxlength="28" placeholder="Contoh: HP Kasir / Tablet Bar" class="flex-1 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none">
+                            <button onclick="saveDeviceName()" class="btn-tap px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-black text-xs">Simpan</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Muncul saat lencana status Kasir/Barista di atas diketuk.</p>
+                    </div>
+                </div>
+
+                <!-- Suara & Tes Bel -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-extrabold text-white">Suara Bel Notifikasi</div>
+                        <div class="text-[11px] text-slate-500">Bunyi otomatis saat order masuk</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="testBellSound()" class="btn-tap px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Tes Bel</button>
+                        <button onclick="toggleSound()" id="btn-toggle-sound" class="btn-tap px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black">AKTIF</button>
+                    </div>
+                </div>
+
+                <!-- Kelola Daftar Minuman -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Daftar Menu Minuman</span>
+                        <button onclick="resetDefaultMenu()" id="btn-reset-menu" class="text-[11px] font-bold text-slate-400 hover:text-amber-400">Reset Default</button>
+                    </div>
+
+                    <form onsubmit="addNewMenuItem(event)" class="flex gap-2">
+                        <input type="text" id="new-menu-name" required maxlength="28" placeholder="Nama minuman..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
+                        <input type="number" id="new-menu-price" required min="0" step="500" placeholder="Harga" class="w-24 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-2.5 py-2 font-mono text-xs font-bold text-white outline-none">
+                        <button type="submit" class="btn-tap px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shrink-0">+ Tambah</button>
+                    </form>
+
+                    <div id="settings-menu-list" class="space-y-1.5 max-h-56 overflow-y-auto pt-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Bersihkan Riwayat Selesai -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-extrabold text-white">Riwayat Selesai (<span id="settings-history-count">0</span>)</div>
+                        <div class="text-[11px] text-slate-500">Hapus tiket yang sudah selesai diracik</div>
+                    </div>
+                    <button onclick="clearCompletedHistory()" id="btn-clear-history" class="btn-tap px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-extrabold">
+                        Bersihkan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. DIRECT BAR ORDER MODAL (BARISTA -> KASIR) ==================== -->
+    <div id="direct-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col shadow-2xl animate-slide-up">
+            <!-- Modal Header -->
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-black text-sm text-white">Order Langsung di Bar → Kasir</h3>
+                    <p class="text-[11px] text-slate-400">Masuk antrean racik & otomatis muncul tagihan di Kasir</p>
+                </div>
+                <button onclick="closeDirectOrderModal()" class="btn-tap w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm flex items-center justify-center">✕</button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+                <div id="direct-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- Rendered via JS -->
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <div class="flex flex-wrap gap-1.5" id="direct-quick-chips">
+                        <!-- Rendered via JS -->
+                    </div>
+                    <input type="text" id="direct-customer-input" maxlength="60" placeholder="Nama / No. Meja / Ciri pelanggan untuk Kasir..." class="w-full bg-slate-950 border border-slate-700 focus:border-orange-400 rounded-xl px-3 py-2.5 text-xs font-bold text-white placeholder-slate-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/70 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs font-bold text-slate-400">
+                        <span id="direct-count" class="text-white font-black">0</span> Gelas • <span id="direct-total" class="font-mono font-black text-amber-400">Rp 0</span>
+                    </div>
+                    <button id="btn-submit-direct" onclick="submitDirectBarOrder()" disabled class="btn-tap px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-sm transition">
+                        SIMPAN & KIRIM KE KASIR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1.5 w-full max-w-sm px-4"></div>
+
+    <!-- ==================== APP LOGIC (STRICT-MODE CLEAN MODULE) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kilatbar-minimal';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubOrders = null;
+        let unsubMenu = null;
+        let unsubPresence = null;
+        let heartbeatTimer = null;
+        let localChannel = null;
+        let audioCtx = null;
+
+        const HEARTBEAT_INTERVAL_MS = 5000;
+        const PRESENCE_TIMEOUT_MS = 15000;
+
+        const DEFAULT_MENU = [
+            { id: 'm1', name: 'Es Teh Manis', price: 5000 },
+            { id: 'm2', name: 'Es Teh Tawar', price: 4000 },
+            { id: 'm3', name: 'Teh Hangat', price: 5000 },
+            { id: 'm4', name: 'Es Jeruk Peras', price: 8000 },
+            { id: 'm5', name: 'Jeruk Hangat', price: 8000 },
+            { id: 'm6', name: 'Kopi Hitam', price: 7000 },
+            { id: 'm7', name: 'Es Kopi Susu', price: 12000 },
+            { id: 'm8', name: 'Air Mineral', price: 5000 }
+        ];
+
+        const QUICK_CHIPS = ['Less Ice', 'No Ice', 'Less Sugar', 'Extra Es', 'Panas', 'Bungkus'];
+
+        function getOrCreateDeviceId() {
+            let id = sessionStorage.getItem('kilatbar_device_id');
+            if (!id) {
+                id = 'dev_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36);
+                sessionStorage.setItem('kilatbar_device_id', id);
+            }
+            return id;
+        }
+        const DEVICE_ID = getOrCreateDeviceId();
+
+        function loadJsonStorage(key, fallbackVal) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallbackVal;
+            } catch (err) {
+                return fallbackVal;
+            }
+        }
+
+        const savedUi = loadJsonStorage('kilatbar_ui', {});
+        const defaultMode = savedUi.mode || (window.innerWidth >= 1024 ? 'split' : 'kasir');
+
+        const state = {
+            mode: defaultMode,
+            roomCode: localStorage.getItem('kilatbar_room') || 'BAR-01',
+            deviceName: localStorage.getItem('kilatbar_device_name') || '',
+            queueNum: parseInt(localStorage.getItem('kilatbar_qnum') || '1', 10) || 1,
+            soundOn: savedUi.soundOn !== undefined ? savedUi.soundOn : true,
+            minimized: {
+                kasirBarAlert: !!savedUi.min_kasirBarAlert,
+                batchCounter: !!savedUi.min_batchCounter,
+                cards: {}
+            },
+            kasirNotesExpanded: false,
+            kasirChips: [],
+            menu: loadJsonStorage('kilatbar_menu', null) || [...DEFAULT_MENU],
+            kasirCart: {},
+            directCart: {},
+            directChips: [],
+            orders: [],
+            presenceMap: {},
+            knownIds: new Set(),
+            initialLoad: true
+        };
+
+        // ==================== UTILITIES ====================
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+        }
+
+        function formatTimer(sec) {
+            const safeSec = Math.max(0, Math.floor(sec));
+            const m = Math.floor(safeSec / 60);
+            const s = safeSec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function getTimerClasses(sec) {
+            if (sec >= 240) {
+                return {
+                    border: 'border-rose-500/80',
+                    header: 'bg-rose-950/80',
+                    badge: 'bg-rose-500 text-white'
+                };
+            }
+            if (sec >= 120) {
+                return {
+                    border: 'border-amber-500/70',
+                    header: 'bg-amber-950/60',
+                    badge: 'bg-amber-400 text-slate-950'
+                };
+            }
+            return {
+                border: 'border-slate-800',
+                header: 'bg-slate-800/70',
+                badge: 'bg-slate-950 text-slate-300'
+            };
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            const el = document.createElement('div');
+            el.className = 'px-3.5 py-2 rounded-xl bg-slate-800/95 border border-slate-700 text-white font-bold text-xs shadow-xl animate-slide-up text-center';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => el.remove(), 220);
+            }, 2200);
+        }
+
+        function saveUiPrefs() {
+            localStorage.setItem('kilatbar_ui', JSON.stringify({
+                mode: state.mode,
+                soundOn: state.soundOn,
+                min_kasirBarAlert: state.minimized.kasirBarAlert,
+                min_batchCounter: state.minimized.batchCounter
+            }));
+        }
+
+        // ==================== WEB AUDIO SOUND EFFECTS ====================
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playToneSequence(notes) {
+            if (!state.soundOn) return;
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            notes.forEach(n => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = n.type || 'sine';
+                osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+                gain.gain.setValueAtTime(0.001, now + n.start);
+                gain.gain.exponentialRampToValueAtTime(n.vol || 0.22, now + n.start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + n.start);
+                osc.stop(now + n.start + n.dur + 0.02);
+            });
+        }
+
+        function playNewOrderBell() {
+            playToneSequence([
+                { freq: 1046.5, start: 0, dur: 0.16, type: 'triangle', vol: 0.25 },
+                { freq: 1318.5, start: 0.14, dur: 0.28, type: 'triangle', vol: 0.28 }
+            ]);
+        }
+
+        function playKasirAlertBell() {
+            playToneSequence([
+                { freq: 880, start: 0, dur: 0.12, type: 'sine', vol: 0.25 },
+                { freq: 1174.66, start: 0.12, dur: 0.14, type: 'sine', vol: 0.25 },
+                { freq: 880, start: 0.26, dur: 0.22, type: 'sine', vol: 0.25 }
+            ]);
+        }
+
+        window.testBellSound = function() {
+            ensureAudioContext();
+            if (!state.soundOn) {
+                showToast('Suara bel sedang dimatikan');
+                return;
+            }
+            playNewOrderBell();
+            showToast('Tes suara bel dibunyikan');
+        };
+
+        // ==================== LIVE PRESENCE & SYNC ====================
+        function getDisplayDeviceName(devObj) {
+            if (devObj.deviceName && devObj.deviceName.trim()) return devObj.deviceName.trim();
+            const roleLabel = devObj.role === 'kasir' ? 'Perangkat Kasir' : (devObj.role === 'barista' ? 'Perangkat Barista' : 'Perangkat Split');
+            const shortCode = (devObj.deviceId || '').slice(-4).toUpperCase();
+            return `${roleLabel} #${shortCode}`;
+        }
+
+        function getActiveDevices() {
+            const now = Date.now();
+            return Object.values(state.presenceMap).filter(d => {
+                if (!d || d.online === false) return false;
+                return (now - (d.lastSeenMs || 0)) <= PRESENCE_TIMEOUT_MS;
+            });
+        }
+
+        function renderPresenceUI() {
+            const active = getActiveDevices();
+            const kasirCount = active.filter(d => d.role === 'kasir' || d.role === 'split').length;
+            const baristaCount = active.filter(d => d.role === 'barista' || d.role === 'split').length;
+            const isWide = window.innerWidth >= 640;
+
+            const kDot = document.getElementById('dot-presence-kasir');
+            const kText = document.getElementById('text-presence-kasir');
+            const popKasir = document.getElementById('popover-status-kasir');
+            if (kasirCount > 0) {
+                kDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                kText.className = 'text-emerald-300';
+                kText.textContent = isWide
+                    ? (kasirCount > 1 ? `Kasir (${kasirCount})` : 'Kasir')
+                    : (kasirCount > 1 ? `K${kasirCount}` : 'K');
+                if (popKasir) {
+                    popKasir.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5';
+                    popKasir.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>${kasirCount > 1 ? `Kasir (${kasirCount})` : 'Kasir Online'}</span>`;
+                }
+            } else {
+                kDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                kText.className = 'text-slate-400';
+                kText.textContent = isWide ? 'Kasir' : 'K';
+                if (popKasir) {
+                    popKasir.className = 'px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-extrabold text-slate-400 flex items-center gap-1.5';
+                    popKasir.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-600"></span><span>Kasir Offline</span>`;
+                }
+            }
+
+            const bDot = document.getElementById('dot-presence-barista');
+            const bText = document.getElementById('text-presence-barista');
+            const popBarista = document.getElementById('popover-status-barista');
+            if (baristaCount > 0) {
+                bDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                bText.className = 'text-emerald-300';
+                bText.textContent = isWide
+                    ? (baristaCount > 1 ? `Barista (${baristaCount})` : 'Barista')
+                    : (baristaCount > 1 ? `B${baristaCount}` : 'B');
+                if (popBarista) {
+                    popBarista.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5';
+                    popBarista.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>${baristaCount > 1 ? `Barista (${baristaCount})` : 'Barista Online'}</span>`;
+                }
+            } else {
+                bDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                bText.className = 'text-slate-400';
+                bText.textContent = isWide ? 'Barista' : 'B';
+                if (popBarista) {
+                    popBarista.className = 'px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-extrabold text-slate-400 flex items-center gap-1.5';
+                    popBarista.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-600"></span><span>Barista Offline</span>`;
+                }
+            }
+
+            const summaryBtn = document.getElementById('badge-presence-summary');
+            if (summaryBtn) {
+                summaryBtn.className = (kasirCount > 0 || baristaCount > 0)
+                    ? 'btn-tap flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950 border border-emerald-500/35 hover:border-emerald-400 text-[11px] font-extrabold transition shrink-0'
+                    : 'btn-tap flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-950 border border-slate-800 hover:border-slate-700 text-[11px] font-extrabold transition shrink-0';
+            }
+
+            document.getElementById('presence-room-label').textContent = state.roomCode;
+            const listEl = document.getElementById('presence-device-list');
+            if (active.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">Belum ada perangkat aktif di ruangan ini</div>`;
+            } else {
+                const sorted = [...active].sort((a, b) => (a.deviceId === DEVICE_ID ? -1 : b.deviceId === DEVICE_ID ? 1 : b.lastSeenMs - a.lastSeenMs));
+                listEl.innerHTML = sorted.map(d => {
+                    const isSelf = d.deviceId === DEVICE_ID;
+                    const secAgo = Math.max(0, Math.floor((Date.now() - (d.lastSeenMs || Date.now())) / 1000));
+                    const timeLabel = secAgo <= 5 ? 'Baru saja' : `${secAgo} dtk lalu`;
+                    const roleBadge = d.role === 'kasir'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-black text-[10px]">KASIR</span>'
+                        : d.role === 'barista'
+                            ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-[10px]">BARISTA</span>'
+                            : '<span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-black text-[10px]">SPLIT</span>';
+
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950 border ${isSelf ? 'border-emerald-500/40' : 'border-slate-800'}">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                                    <span class="font-extrabold text-xs text-white truncate">${escapeHtml(getDisplayDeviceName(d))}</span>
+                                    ${isSelf ? '<span class="text-[10px] font-bold text-emerald-400 shrink-0">(Anda)</span>' : ''}
+                                </div>
+                                <div class="text-[10px] text-slate-400 pl-3.5 mt-0.5">Aktif: ${timeLabel}</div>
+                            </div>
+                            <div class="shrink-0">${roleBadge}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        window.togglePresencePopover = function(e) {
+            if (e) e.stopPropagation();
+            const pop = document.getElementById('presence-popover');
+            if (pop.classList.contains('hidden')) {
+                renderPresenceUI();
+                pop.classList.remove('hidden');
+            } else {
+                pop.classList.add('hidden');
+            }
+        };
+
+        window.closePresencePopover = function() {
+            document.getElementById('presence-popover').classList.add('hidden');
+        };
+
+        document.addEventListener('click', (e) => {
+            ensureAudioContext();
+            const pop = document.getElementById('presence-popover');
+            if (!pop || pop.classList.contains('hidden')) return;
+            if (!pop.contains(e.target) && !e.target.closest('#badge-presence-summary')) {
+                pop.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('resize', renderPresenceUI);
+            const pKey = `kilatbar_presence_${state.roomCode}`;
+            try {
+                const raw = JSON.parse(localStorage.getItem(pKey) || '{}');
+                const now = Date.now();
+                const cleaned = {};
+                Object.entries(raw).forEach(([id, info]) => {
+                    if (info && info.online !== false && (now - (info.lastSeenMs || 0)) <= PRESENCE_TIMEOUT_MS * 2) {
+                        cleaned[id] = info;
+                    }
+                });
+                state.presenceMap = cleaned;
+            } catch (err) {
+                state.presenceMap = {};
+            }
+            renderPresenceUI();
+        }
+
+        async function sendPresenceHeartbeat(targetRoom = state.roomCode) {
+            const payload = {
+                deviceId: DEVICE_ID,
+                deviceName: state.deviceName || '',
+                role: state.mode,
+                online: true,
+                lastSeenMs: Date.now()
+            };
+
+            state.presenceMap[DEVICE_ID] = payload;
+            renderPresenceUI();
+
+            if (db && currentUser) {
+                try {
+                    const pDoc = doc(db, 'artifacts', appId, 'public', 'data', `presence_${targetRoom}`, DEVICE_ID);
+                    await setDoc(pDoc, { ...payload, updatedAt: serverTimestamp() });
+                } catch (err) {}
+            } else {
+                const pKey = `kilatbar_presence_${targetRoom}`;
+                try {
+                    const current = JSON.parse(localStorage.getItem(pKey) || '{}');
+                    current[DEVICE_ID] = payload;
+                    localStorage.setItem(pKey, JSON.stringify(current));
+                } catch (err) {}
+                if (localChannel && targetRoom === state.roomCode) {
+                    localChannel.postMessage({ type: 'SYNC_PRESENCE', payload });
+                }
+            }
+        }
+
+        async function removePresence(targetRoom = state.roomCode) {
+            delete state.presenceMap[DEVICE_ID];
+            renderPresenceUI();
+
+            if (db && currentUser) {
+                try {
+                    const pDoc = doc(db, 'artifacts', appId, 'public', 'data', `presence_${targetRoom}`, DEVICE_ID);
+                    await deleteDoc(pDoc);
+                } catch (err) {}
+            } else {
+                const pKey = `kilatbar_presence_${targetRoom}`;
+                try {
+                    const current = JSON.parse(localStorage.getItem(pKey) || '{}');
+                    delete current[DEVICE_ID];
+                    localStorage.setItem(pKey, JSON.stringify(current));
+                } catch (err) {}
+                if (localChannel && targetRoom === state.roomCode) {
+                    localChannel.postMessage({ type: 'REMOVE_PRESENCE', deviceId: DEVICE_ID });
+                }
+            }
+        }
+
+        function startHeartbeatLoop() {
+            if (heartbeatTimer) clearInterval(heartbeatTimer);
+            sendPresenceHeartbeat(state.roomCode);
+            heartbeatTimer = setInterval(() => {
+                sendPresenceHeartbeat(state.roomCode);
+                renderPresenceUI();
+            }, HEARTBEAT_INTERVAL_MS);
+        }
+
+        window.addEventListener('beforeunload', () => removePresence(state.roomCode));
+        window.addEventListener('pagehide', () => removePresence(state.roomCode));
+
+        function persistLocalOrders() {
+            const storageKey = `kilatbar_orders_${state.roomCode}`;
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(state.orders));
+            } catch (err) {}
+            if (localChannel) {
+                localChannel.postMessage({ type: 'SYNC_ORDERS', orders: state.orders });
+            }
+        }
+
+        function setupLocalFallbackSync() {
+            const dot = document.getElementById('conn-dot');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+
+            const storageKey = `kilatbar_orders_${state.roomCode}`;
+            const presenceKey = `kilatbar_presence_${state.roomCode}`;
+            state.orders = loadJsonStorage(storageKey, []);
+            readLocalPresence();
+
+            if ('BroadcastChannel' in window) {
+                if (localChannel) localChannel.close();
+                localChannel = new BroadcastChannel(`kilatbar_bc_${state.roomCode}`);
+                localChannel.onmessage = (ev) => {
+                    if (ev.data && ev.data.type === 'SYNC_ORDERS') {
+                        handleIncomingOrders(ev.data.orders || [], false);
+                    } else if (ev.data && ev.data.type === 'SYNC_MENU') {
+                        state.menu = ev.data.menu || [...DEFAULT_MENU];
+                        renderAll();
+                    } else if (ev.data && ev.data.type === 'SYNC_PRESENCE' && ev.data.payload) {
+                        state.presenceMap[ev.data.payload.deviceId] = ev.data.payload;
+                        renderPresenceUI();
+                    } else if (ev.data && ev.data.type === 'REMOVE_PRESENCE' && ev.data.deviceId) {
+                        delete state.presenceMap[ev.data.deviceId];
+                        renderPresenceUI();
+                    }
+                };
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === storageKey && e.newValue) {
+                    try {
+                        handleIncomingOrders(JSON.parse(e.newValue), false);
+                    } catch (err) {}
+                } else if (e.key === presenceKey) {
+                    readLocalPresence();
+                }
+            });
+
+            handleIncomingOrders(state.orders, true);
+            startHeartbeatLoop();
+        }
+
+        function handleIncomingOrders(nextOrders, silentInitial) {
+            let hasNewForBar = false;
+            let hasNewUnbilledForKasir = false;
+
+            nextOrders.forEach(o => {
+                if (!state.knownIds.has(o.id)) {
+                    state.knownIds.add(o.id);
+                    if (!silentInitial) {
+                        if (o.status === 'pending' && o.senderDeviceId !== DEVICE_ID) {
+                            hasNewForBar = true;
+                        }
+                        if (o.source === 'bar_direct' && o.kasirBilled === false && o.senderDeviceId !== DEVICE_ID) {
+                            hasNewUnbilledForKasir = true;
+                        }
+                    }
+                }
+            });
+
+            state.orders = nextOrders.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+            if (hasNewForBar && (state.mode === 'barista' || state.mode === 'split')) {
+                playNewOrderBell();
+            } else if (hasNewUnbilledForKasir && (state.mode === 'kasir' || state.mode === 'split')) {
+                playKasirAlertBell();
+            }
+
+            renderAll();
+        }
+
+        function subscribeRoom(room) {
+            if (!db || !currentUser) {
+                setupLocalFallbackSync();
+                return;
+            }
+            if (unsubOrders) unsubOrders();
+            if (unsubMenu) unsubMenu();
+            if (unsubPresence) unsubPresence();
+
+            const dot = document.getElementById('conn-dot');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+
+            state.initialLoad = true;
+            state.knownIds.clear();
+            state.presenceMap = {};
+
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${room}`);
+            unsubOrders = onSnapshot(colRef, (snap) => {
+                const list = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    list.push({
+                        id: d.id,
+                        ...data,
+                        source: data.source || 'kasir',
+                        kasirBilled: data.kasirBilled !== undefined ? data.kasirBilled : true,
+                        createdAtMs: data.createdAt && data.createdAt.toMillis ? data.createdAt.toMillis() : (data.clientTs || Date.now())
+                    });
+                });
+                handleIncomingOrders(list, state.initialLoad);
+                state.initialLoad = false;
+            }, () => {
+                setupLocalFallbackSync();
+            });
+
+            const menuRef = doc(db, 'artifacts', appId, 'public', 'data', 'menus', room);
+            unsubMenu = onSnapshot(menuRef, (snap) => {
+                if (snap.exists() && Array.isArray(snap.data().items)) {
+                    state.menu = snap.data().items;
+                    localStorage.setItem('kilatbar_menu', JSON.stringify(state.menu));
+                    renderAll();
+                }
+            });
+
+            const presenceColRef = collection(db, 'artifacts', appId, 'public', 'data', `presence_${room}`);
+            unsubPresence = onSnapshot(presenceColRef, (snap) => {
+                const nextMap = {};
+                snap.forEach(d => {
+                    const data = d.data();
+                    nextMap[d.id] = {
+                        deviceId: d.id,
+                        deviceName: data.deviceName || '',
+                        role: data.role || 'kasir',
+                        online: data.online !== false,
+                        lastSeenMs: data.lastSeenMs || (data.updatedAt && data.updatedAt.toMillis ? data.updatedAt.toMillis() : Date.now())
+                    };
+                });
+                state.presenceMap = nextMap;
+                renderPresenceUI();
+            });
+
+            startHeartbeatLoop();
+        }
+
+        // ==================== MODE SWITCHER & MINIMIZE/MAXIMIZE ====================
+        window.setMode = function(mode) {
+            state.mode = mode;
+            saveUiPrefs();
+            sendPresenceHeartbeat(state.roomCode);
+
+            ['kasir', 'barista', 'split'].forEach(m => {
+                const btn = document.getElementById(`mode-btn-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = btn.className.replace('text-slate-400', '') + ' bg-amber-500 text-slate-950 shadow';
+                } else {
+                    btn.className = btn.className.replace('bg-amber-500 text-slate-950 shadow', '') + ' text-slate-400';
+                }
+            });
+
+            const pKasir = document.getElementById('panel-kasir');
+            const pBarista = document.getElementById('panel-barista');
+            if (mode === 'kasir') {
+                pKasir.classList.remove('hidden');
+                pBarista.classList.add('hidden');
+            } else if (mode === 'barista') {
+                pKasir.classList.add('hidden');
+                pBarista.classList.remove('hidden');
+            } else {
+                pKasir.classList.remove('hidden');
+                pBarista.classList.remove('hidden');
+            }
+        };
+
+        window.toggleSectionMinimize = function(key) {
+            state.minimized[key] = !state.minimized[key];
+            saveUiPrefs();
+            renderAll();
+        };
+
+        window.toggleCardMinimize = function(orderId) {
+            state.minimized.cards[orderId] = !state.minimized.cards[orderId];
+            renderBaristaOrders();
+        };
+
+        // ==================== KASIR LOGIC & RENDER ====================
+        window.updateKasirQty = function(menuId, delta) {
+            const next = (state.kasirCart[menuId] || 0) + delta;
+            if (next <= 0) {
+                delete state.kasirCart[menuId];
+            } else {
+                state.kasirCart[menuId] = next;
+            }
+            renderKasirMenu();
+            renderKasirCart();
+        };
+
+        window.clearKasirCart = function() {
+            state.kasirCart = {};
+            state.kasirChips = [];
+            document.getElementById('kasir-note-input').value = '';
+            renderKasirMenu();
+            renderKasirCart();
+        };
+
+        window.toggleKasirNotes = function() {
+            state.kasirNotesExpanded = !state.kasirNotesExpanded;
+            const panel = document.getElementById('kasir-notes-panel');
+            const btn = document.getElementById('btn-toggle-kasir-notes');
+            if (state.kasirNotesExpanded) {
+                panel.classList.remove('hidden');
+                btn.textContent = '− Catatan';
+            } else {
+                panel.classList.add('hidden');
+                btn.textContent = '+ Catatan';
+            }
+        };
+
+        window.toggleKasirChip = function(chipText) {
+            const idx = state.kasirChips.indexOf(chipText);
+            if (idx >= 0) state.kasirChips.splice(idx, 1);
+            else state.kasirChips.push(chipText);
+            renderKasirChips();
+        };
+
+        function renderKasirChips() {
+            const wrap = document.getElementById('kasir-quick-chips');
+            wrap.innerHTML = QUICK_CHIPS.map(c => {
+                const active = state.kasirChips.includes(c);
+                return `<button type="button" onclick="toggleKasirChip('${escapeHtml(c)}')" class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${active ? 'bg-amber-500 border-amber-400 text-slate-950' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'}">${escapeHtml(c)}</button>`;
+            }).join('');
+        }
+
+        function renderKasirMenu() {
+            const grid = document.getElementById('kasir-menu-grid');
+            grid.innerHTML = state.menu.map(item => {
+                const qty = state.kasirCart[item.id] || 0;
+                const isSelected = qty > 0;
+                return `
+                    <div onclick="updateKasirQty('${escapeHtml(item.id)}', 1)" class="btn-tap relative rounded-2xl p-3.5 cursor-pointer border-2 flex flex-col justify-between min-h-[88px] ${isSelected ? 'bg-amber-500/15 border-amber-400 shadow-lg shadow-amber-500/10' : 'bg-slate-900 border-slate-800 hover:border-slate-700'}">
+                        ${isSelected ? `
+                            <button type="button" onclick="event.stopPropagation(); updateKasirQty('${escapeHtml(item.id)}', -1)" class="btn-tap absolute -top-2 -left-2 w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-white font-black text-sm flex items-center justify-center shadow-md hover:bg-rose-600 hover:border-rose-500">−</button>
+                            <span class="absolute -top-2 -right-2 min-w-[28px] h-7 px-1.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shadow-md">${qty}x</span>
+                        ` : ''}
+                        <div class="font-extrabold text-sm text-white leading-snug pr-3">${escapeHtml(item.name)}</div>
+                        <div class="font-mono text-xs font-bold ${isSelected ? 'text-amber-300' : 'text-slate-400'} mt-2">${formatRupiah(item.price)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderKasirCart() {
+            const bar = document.getElementById('kasir-checkout-bar');
+            const entries = Object.entries(state.kasirCart);
+            if (entries.length === 0) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+
+            let totalQty = 0;
+            let totalPrice = 0;
+            entries.forEach(([id, qty]) => {
+                const found = state.menu.find(m => m.id === id);
+                if (found) {
+                    totalQty += qty;
+                    totalPrice += found.price * qty;
+                }
+            });
+
+            document.getElementById('kasir-total-qty').textContent = totalQty;
+            document.getElementById('kasir-total-price').textContent = formatRupiah(totalPrice);
+        }
+
+        window.submitKasirOrder = async function() {
+            const entries = Object.entries(state.kasirCart);
+            if (entries.length === 0) return;
+
+            const items = [];
+            let totalAmount = 0;
+            entries.forEach(([id, qty]) => {
+                const found = state.menu.find(m => m.id === id);
+                if (found) {
+                    items.push({ id: found.id, name: found.name, price: found.price, qty });
+                    totalAmount += found.price * qty;
+                }
+            });
+
+            const rawTextNote = document.getElementById('kasir-note-input').value.trim();
+            const combinedNotes = [...state.kasirChips, rawTextNote].filter(Boolean).join(' • ');
+
+            const qNum = state.queueNum;
+            state.queueNum = qNum + 1;
+            localStorage.setItem('kilatbar_qnum', String(state.queueNum));
+
+            const nowMs = Date.now();
+            const orderObj = {
+                queueNumber: qNum,
+                items,
+                totalAmount,
+                note: combinedNotes,
+                source: 'kasir',
+                kasirBilled: true,
+                status: 'pending',
+                senderDeviceId: DEVICE_ID,
+                clientTs: nowMs,
+                createdAtMs: nowMs
+            };
+
+            clearKasirCart();
+            showToast(`Order #${qNum} terkirim ke Bar!`);
+
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
+                    await addDoc(colRef, { ...orderObj, createdAt: serverTimestamp() });
+                } catch (err) {
+                    orderObj.id = 'loc_' + nowMs;
+                    state.orders.push(orderObj);
+                    persistLocalOrders();
+                    renderAll();
+                }
+            } else {
+                orderObj.id = 'loc_' + nowMs;
+                state.orders.push(orderObj);
+                persistLocalOrders();
+                renderAll();
+            }
+        };
+
+        function renderKasirBarAlerts() {
+            const unbilled = state.orders.filter(o => o.source === 'bar_direct' && o.kasirBilled === false);
+            const wrap = document.getElementById('kasir-bar-alert-wrap');
+            if (unbilled.length === 0) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+            document.getElementById('kasir-bar-alert-count').textContent = unbilled.length;
+
+            const isMin = state.minimized.kasirBarAlert;
+            document.getElementById('btn-min-kasirBarAlert').textContent = isMin ? '+' : '−';
+            const body = document.getElementById('kasir-bar-alert-body');
+            if (isMin) {
+                body.classList.add('hidden');
+                return;
+            }
+            body.classList.remove('hidden');
+
+            body.innerHTML = unbilled.map(o => {
+                const itemsText = (o.items || []).map(i => `${i.qty}x ${escapeHtml(i.name)}`).join(', ');
+                const customerLabel = o.note ? escapeHtml(o.note) : `Order Bar #${o.queueNumber || '-'}`;
+                return `
+                    <div class="bg-slate-950/90 border border-orange-500/30 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-black text-xs text-orange-300 truncate">${customerLabel}</span>
+                                <span class="font-mono text-[11px] font-bold text-amber-400 shrink-0">• ${formatRupiah(o.totalAmount)}</span>
+                            </div>
+                            <div class="text-xs font-bold text-slate-200 truncate mt-0.5">${itemsText}</div>
+                        </div>
+                        <button onclick="markKasirBilled('${escapeHtml(o.id)}')" class="btn-tap px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] shrink-0">
+                            ✓ Lunas / Input
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.markKasirBilled = async function(orderId) {
+            const target = state.orders.find(o => o.id === orderId);
+            if (target) target.kasirBilled = true;
+            renderKasirBarAlerts();
+            showToast('Tagihan ditandai sudah masuk Kasir');
+
+            if (db && currentUser && !orderId.startsWith('loc_')) {
+                try {
+                    const oDoc = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, orderId);
+                    await updateDoc(oDoc, { kasirBilled: true });
+                } catch (err) {}
+            } else {
+                persistLocalOrders();
+            }
+        };
+
+        // ==================== BARISTA KDS & DIRECT BAR ORDER ====================
+        function renderBaristaBatchCounter(pendingOrders) {
+            const wrap = document.getElementById('barista-batch-wrap');
+            if (pendingOrders.length === 0) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+
+            const counts = {};
+            let totalGelas = 0;
+            pendingOrders.forEach(o => {
+                (o.items || []).forEach(it => {
+                    counts[it.name] = (counts[it.name] || 0) + (it.qty || 1);
+                    totalGelas += (it.qty || 1);
+                });
+            });
+
+            document.getElementById('batch-summary-pill').textContent = `${totalGelas} Gelas Aktif`;
+            const isMin = state.minimized.batchCounter;
+            document.getElementById('btn-min-batchCounter').textContent = isMin ? '+' : '−';
+            const body = document.getElementById('barista-batch-body');
+
+            if (isMin) {
+                body.classList.add('hidden');
+                return;
+            }
+            body.classList.remove('hidden');
+
+            body.innerHTML = Object.entries(counts)
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, qty]) => `
+                    <div class="px-2.5 py-1 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-1.5">
+                        <span class="font-mono font-black text-xs text-amber-400">${qty}x</span>
+                        <span class="text-xs font-bold text-slate-200">${escapeHtml(name)}</span>
+                    </div>
+                `).join('');
+        }
+
+        function renderBaristaOrders() {
+            const pending = state.orders.filter(o => o.status === 'pending');
+            renderBaristaBatchCounter(pending);
+
+            const emptyEl = document.getElementById('barista-empty-state');
+            const gridEl = document.getElementById('barista-orders-grid');
+
+            if (pending.length === 0) {
+                emptyEl.classList.remove('hidden');
+                gridEl.innerHTML = '';
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const now = Date.now();
+            gridEl.innerHTML = pending.map(o => {
+                const sec = Math.max(0, Math.floor((now - (o.createdAtMs || now)) / 1000));
+                const timerStyle = getTimerClasses(sec);
+                const isCardMin = !!state.minimized.cards[o.id];
+                const titleTag = o.note
+                    ? `#${o.queueNumber || '-'} • ${escapeHtml(o.note)}`
+                    : `Antrean #${o.queueNumber || '-'}`;
+
+                const itemsHtml = (o.items || []).map(it => `
+                    <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-800/70 last:border-b-0">
+                        <span class="text-sm font-extrabold text-white">${escapeHtml(it.name)}</span>
+                        <span class="font-mono font-black text-sm px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 shrink-0">${it.qty}x</span>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-slate-900 rounded-2xl border-2 ${timerStyle.border} flex flex-col justify-between overflow-hidden shadow-lg animate-slide-up">
+                        <div class="px-3.5 py-2.5 ${timerStyle.header} flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                ${o.source === 'bar_direct' ? `<span class="px-1.5 py-0.5 rounded bg-orange-500 text-slate-950 font-black text-[10px] tracking-wide shrink-0">LANGSUNG DI BAR</span>` : ''}
+                                <div class="font-black text-xs sm:text-sm text-white truncate">${titleTag}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="kds-live-timer font-mono font-black text-xs px-2 py-0.5 rounded-md ${timerStyle.badge}" data-ts="${o.createdAtMs || now}">
+                                    ${formatTimer(sec)}
+                                </span>
+                                <button onclick="toggleCardMinimize('${escapeHtml(o.id)}')" class="w-6 h-6 rounded-md bg-slate-950/60 text-slate-300 font-black text-xs flex items-center justify-center">
+                                    ${isCardMin ? '+' : '−'}
+                                </button>
+                            </div>
+                        </div>
+
+                        ${isCardMin ? '' : `
+                            <div class="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
+                                <div class="space-y-0.5">
+                                    ${itemsHtml}
+                                </div>
+                                <button onclick="completeBaristaOrder('${escapeHtml(o.id)}')" class="btn-tap w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm tracking-wide shadow">
+                                    SELESAI ✓
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.completeBaristaOrder = async function(orderId) {
+            const target = state.orders.find(o => o.id === orderId);
+            if (target) target.status = 'completed';
+            renderBaristaOrders();
+
+            if (db && currentUser && !orderId.startsWith('loc_')) {
+                try {
+                    const oDoc = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, orderId);
+                    await updateDoc(oDoc, { status: 'completed' });
+                } catch (err) {}
+            } else {
+                persistLocalOrders();
+            }
+        };
+
+        // Direct Bar Order Modal Functions
+        window.openDirectOrderModal = function() {
+            state.directCart = {};
+            state.directChips = [];
+            document.getElementById('direct-customer-input').value = '';
+            renderDirectOrderModal();
+            document.getElementById('direct-order-modal').classList.remove('hidden');
+        };
+
+        window.closeDirectOrderModal = function() {
+            document.getElementById('direct-order-modal').classList.add('hidden');
+        };
+
+        window.updateDirectQty = function(menuId, delta) {
+            const next = (state.directCart[menuId] || 0) + delta;
+            if (next <= 0) delete state.directCart[menuId];
+            else state.directCart[menuId] = next;
+            renderDirectOrderModal();
+        };
+
+        window.toggleDirectChip = function(chipText) {
+            const idx = state.directChips.indexOf(chipText);
+            if (idx >= 0) state.directChips.splice(idx, 1);
+            else state.directChips.push(chipText);
+            renderDirectOrderModal();
+        };
+
+        function renderDirectOrderModal() {
+            const grid = document.getElementById('direct-menu-grid');
+            grid.innerHTML = state.menu.map(item => {
+                const qty = state.directCart[item.id] || 0;
+                const sel = qty > 0;
+                return `
+                    <div onclick="updateDirectQty('${escapeHtml(item.id)}', 1)" class="btn-tap relative rounded-xl p-2.5 cursor-pointer border-2 ${sel ? 'bg-orange-500/15 border-orange-400' : 'bg-slate-950 border-slate-800 hover:border-slate-700'}">
+                        ${sel ? `
+                            <button type="button" onclick="event.stopPropagation(); updateDirectQty('${escapeHtml(item.id)}', -1)" class="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-slate-800 border border-slate-600 text-white font-black text-xs flex items-center justify-center">−</button>
+                            <span class="absolute -top-1.5 -right-1.5 px-1.5 h-6 rounded-full bg-orange-400 text-slate-950 font-black text-[11px] flex items-center justify-center">${qty}x</span>
+                        ` : ''}
+                        <div class="font-extrabold text-xs text-white truncate">${escapeHtml(item.name)}</div>
+                        <div class="font-mono text-[11px] text-slate-400 mt-1">${formatRupiah(item.price)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const chipsWrap = document.getElementById('direct-quick-chips');
+            chipsWrap.innerHTML = QUICK_CHIPS.map(c => {
+                const active = state.directChips.includes(c);
+                return `<button type="button" onclick="toggleDirectChip('${escapeHtml(c)}')" class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${active ? 'bg-orange-500 border-orange-400 text-slate-950' : 'bg-slate-950 border-slate-800 text-slate-300'}">${escapeHtml(c)}</button>`;
+            }).join('');
+
+            let totalCount = 0;
+            let totalPrice = 0;
+            Object.entries(state.directCart).forEach(([id, qty]) => {
+                const found = state.menu.find(m => m.id === id);
+                if (found) {
+                    totalCount += qty;
+                    totalPrice += found.price * qty;
+                }
+            });
+
+            document.getElementById('direct-count').textContent = totalCount;
+            document.getElementById('direct-total').textContent = formatRupiah(totalPrice);
+            document.getElementById('btn-submit-direct').disabled = totalCount === 0;
+        }
+
+        window.submitDirectBarOrder = async function() {
+            const entries = Object.entries(state.directCart);
+            if (entries.length === 0) return;
+
+            const items = [];
+            let totalAmount = 0;
+            entries.forEach(([id, qty]) => {
+                const found = state.menu.find(m => m.id === id);
+                if (found) {
+                    items.push({ id: found.id, name: found.name, price: found.price, qty });
+                    totalAmount += found.price * qty;
+                }
+            });
+
+            const custText = document.getElementById('direct-customer-input').value.trim();
+            const combinedNote = [custText, ...state.directChips].filter(Boolean).join(' • ');
+
+            const qNum = state.queueNum;
+            state.queueNum = qNum + 1;
+            localStorage.setItem('kilatbar_qnum', String(state.queueNum));
+
+            const nowMs = Date.now();
+            const orderObj = {
+                queueNumber: qNum,
+                items,
+                totalAmount,
+                note: combinedNote,
+                source: 'bar_direct',
+                kasirBilled: false,
+                status: 'pending',
+                senderDeviceId: DEVICE_ID,
+                clientTs: nowMs,
+                createdAtMs: nowMs
+            };
+
+            closeDirectOrderModal();
+            showToast('Order masuk antrean & terkirim ke Kasir!');
+
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`);
+                    await addDoc(colRef, { ...orderObj, createdAt: serverTimestamp() });
+                } catch (err) {
+                    orderObj.id = 'loc_' + nowMs;
+                    state.orders.push(orderObj);
+                    persistLocalOrders();
+                    renderAll();
+                }
+            } else {
+                orderObj.id = 'loc_' + nowMs;
+                state.orders.push(orderObj);
+                persistLocalOrders();
+                renderAll();
+            }
+        };
+
+        // ==================== SETTINGS DRAWER & MENU CRUD ====================
+        window.toggleSettingsDrawer = function() {
+            const drawer = document.getElementById('settings-drawer');
+            if (drawer.classList.contains('hidden')) {
+                document.getElementById('settings-room-input').value = state.roomCode;
+                document.getElementById('settings-device-name-input').value = state.deviceName;
+                updateSoundUI();
+                renderSettingsMenuList();
+                const doneCount = state.orders.filter(o => o.status === 'completed').length;
+                document.getElementById('settings-history-count').textContent = doneCount;
+                drawer.classList.remove('hidden');
+            } else {
+                drawer.classList.add('hidden');
+            }
+        };
+
+        window.saveDeviceName = function() {
+            const name = document.getElementById('settings-device-name-input').value.trim();
+            state.deviceName = name;
+            localStorage.setItem('kilatbar_device_name', name);
+            sendPresenceHeartbeat(state.roomCode);
+            showToast(name ? `Nama perangkat: ${name}` : 'Nama perangkat direset');
+        };
+
+        window.applyRoomCode = async function() {
+            const clean = document.getElementById('settings-room-input').value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '');
+            if (!clean) return;
+            const oldRoom = state.roomCode;
+            if (oldRoom !== clean) {
+                await removePresence(oldRoom);
+            }
+            state.roomCode = clean;
+            localStorage.setItem('kilatbar_room', clean);
+            document.getElementById('header-room-code').textContent = clean;
+            subscribeRoom(clean);
+            showToast(`Ruangan aktif: ${clean}`);
+        };
+
+        function updateSoundUI() {
+            const btn = document.getElementById('btn-toggle-sound');
+            if (state.soundOn) {
+                btn.textContent = 'AKTIF';
+                btn.className = 'btn-tap px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black';
+            } else {
+                btn.textContent = 'MATI';
+                btn.className = 'btn-tap px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-black';
+            }
+        }
+
+        window.toggleSound = function() {
+            state.soundOn = !state.soundOn;
+            saveUiPrefs();
+            updateSoundUI();
+            if (state.soundOn) playNewOrderBell();
+        };
+
+        async function syncMenuStorage() {
+            localStorage.setItem('kilatbar_menu', JSON.stringify(state.menu));
+            renderAll();
+            renderSettingsMenuList();
+
+            if (db && currentUser) {
+                try {
+                    const menuRef = doc(db, 'artifacts', appId, 'public', 'data', 'menus', state.roomCode);
+                    await setDoc(menuRef, { items: state.menu, updatedAt: serverTimestamp() });
+                } catch (err) {}
+            } else if (localChannel) {
+                localChannel.postMessage({ type: 'SYNC_MENU', menu: state.menu });
+            }
+        }
+
+        function renderSettingsMenuList() {
+            const list = document.getElementById('settings-menu-list');
+            list.innerHTML = state.menu.map(item => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-white truncate">${escapeHtml(item.name)}</div>
+                        <div class="font-mono text-[11px] text-amber-400">${formatRupiah(item.price)}</div>
+                    </div>
+                    <button type="button" onclick="deleteMenuItem('${escapeHtml(item.id)}')" class="btn-tap px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500 hover:text-white text-[11px] font-bold shrink-0">Hapus</button>
+                </div>
+            `).join('');
+        }
+
+        window.addNewMenuItem = async function(e) {
+            e.preventDefault();
+            const nameEl = document.getElementById('new-menu-name');
+            const priceEl = document.getElementById('new-menu-price');
+            const name = nameEl.value.trim();
+            const price = Math.max(0, parseInt(priceEl.value, 10) || 0);
+            if (!name) return;
+
+            state.menu.push({
+                id: 'm_' + Date.now().toString(36),
+                name,
+                price
+            });
+            nameEl.value = '';
+            priceEl.value = '';
+            await syncMenuStorage();
+            showToast(`Menu "${name}" ditambahkan`);
+        };
+
+        window.deleteMenuItem = async function(id) {
+            if (state.menu.length <= 1) {
+                showToast('Minimal harus ada 1 menu');
+                return;
+            }
+            state.menu = state.menu.filter(m => m.id !== id);
+            delete state.kasirCart[id];
+            delete state.directCart[id];
+            await syncMenuStorage();
+            showToast('Menu dihapus');
+        };
+
+        window.resetDefaultMenu = async function() {
+            state.menu = [...DEFAULT_MENU];
+            await syncMenuStorage();
+            showToast('Menu dikembalikan ke bawaan');
+        };
+
+        window.clearCompletedHistory = async function() {
+            const completed = state.orders.filter(o => o.status === 'completed');
+            if (completed.length === 0) {
+                showToast('Tidak ada riwayat selesai');
+                return;
+            }
+
+            state.orders = state.orders.filter(o => o.status !== 'completed');
+            document.getElementById('settings-history-count').textContent = '0';
+            renderAll();
+            showToast(`${completed.length} riwayat dibersihkan`);
+
+            if (db && currentUser) {
+                for (const item of completed) {
+                    if (!item.id.startsWith('loc_')) {
+                        try {
+                            const oDoc = doc(db, 'artifacts', appId, 'public', 'data', `orders_${state.roomCode}`, item.id);
+                            await deleteDoc(oDoc);
+                        } catch (err) {}
+                    }
+                }
+            } else {
+                persistLocalOrders();
+            }
+        };
+
+        // ==================== MASTER RENDER & LIVE TIMER ====================
+        function renderAll() {
+            renderKasirMenu();
+            renderKasirCart();
+            renderKasirBarAlerts();
+            renderBaristaOrders();
+            renderPresenceUI();
+        }
+
+        // Smooth 1-second live timer updater without full DOM rebuild
+        setInterval(() => {
+            const now = Date.now();
+            document.querySelectorAll('.kds-live-timer').forEach(el => {
+                const ts = Number(el.getAttribute('data-ts')) || now;
+                const sec = Math.max(0, Math.floor((now - ts) / 1000));
+                el.textContent = formatTimer(sec);
+            });
+        }, 1000);
+
+        // ==================== BOOTSTRAP ====================
+        async function initApp() {
+            document.getElementById('header-room-code').textContent = state.roomCode;
+            renderKasirChips();
+            window.setMode(state.mode);
+            renderAll();
+
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (initialAuthToken) {
+                        const cred = await signInWithCustomToken(auth, initialAuthToken);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+                    subscribeRoom(state.roomCode);
+                    return;
+                } catch (err) {
+                    setupLocalFallbackSync();
+                    return;
+                }
+            }
+            setupLocalFallbackSync();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
